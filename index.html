@@ -120,7 +120,7 @@
   .tabs button[aria-pressed="true"] .n{color:var(--ink-2)}
   .tabs button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink);border-radius:2px}
 
-  .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin-bottom:12px}
+  .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;padding-right:20px;margin-bottom:12px}
   .chips::-webkit-scrollbar{display:none}
   .chip{
     flex:none;white-space:nowrap;padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;
@@ -210,7 +210,7 @@
   .qa:hover{filter:brightness(.965)}
   html[data-theme="dark"] .qa:hover{filter:brightness(1.25)}
   .qa:active{transform:scale(.985)}
-  .qa.ok{background:var(--done-soft);color:var(--done)}
+  .qa.ok{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
   .qa.no{color:var(--sub)}
   .qa.undo{color:var(--ink-2)}
 
@@ -361,6 +361,7 @@
   .group.grp .g-dot{width:7px;height:7px;border-radius:1px;background:var(--ink);transform:rotate(45deg)}
   .group.grp .g-hd h2{font-size:13px;letter-spacing:-.01em}
   .group.grp+.group.grp{margin-top:26px}
+  .card[data-status="done"] .c-next,.card[data-status="dismissed"] .c-next{display:none}
   .s-chip{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.01em;padding:2px 7px;border-radius:6px;background:var(--bg-soft);color:var(--sub)}
   .s-chip.action{background:var(--action-soft);color:var(--action)}
   .s-chip.progress{background:var(--progress-soft);color:var(--progress)}
@@ -389,8 +390,9 @@
   .hp-dh::after{content:"";flex:1;height:1px;background:var(--line)}
   .hp-dh .dc{order:3;flex:none;font-size:10.5px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
   .hp-note{font-size:11.5px;color:var(--sub);line-height:1.55}
-  .hp-grp{display:flex;flex-direction:column;gap:6px;padding-left:10px;border-left:2px solid var(--line)}
-  .hp-gh{font-size:11.5px;font-weight:800;color:var(--ink-2)}
+  .hp-grp{display:flex;flex-direction:column;gap:6px;padding-left:10px;border-left:2px solid var(--line);margin-top:2px}
+  .hp-grp+.hp-grp{margin-top:10px}
+  .hp-gh{font-size:11.5px;font-weight:800;color:var(--ink);padding-bottom:4px;border-bottom:1px solid var(--line)}
   .hp-g{font-size:10px;font-weight:800;color:var(--sub)}
   .flink{padding:0;font:inherit;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:2px;background:none;border:0;cursor:pointer}
   .hp-e{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:10px;background:var(--bg-soft)}
@@ -468,7 +470,7 @@
     <div class="tabs" id="seg" role="group" aria-label="상태 필터"></div>
     <div class="chips" id="chips" role="group" aria-label="카테고리 필터"></div>
     <div class="list-meta">
-      <span class="cnt" id="count-label">–</span>
+      <span class="cnt" id="count-label" aria-live="polite">–</span>
       <div class="sortwrap">
         <button class="sort-btn" id="sort-btn" type="button" aria-haspopup="true" aria-expanded="false">
           <span id="sort-label">마감 임박순</span>
@@ -487,7 +489,7 @@
     <button class="cb-copy" id="cb-copy" type="button">변경사항 복사</button>
   </div>
 
-  <main id="list" aria-live="polite"></main>
+  <main id="list"></main>
 
   <footer>
     <span>업데이트마다 기록이 남습니다 · <button type="button" class="flink" id="hist-link">업데이트 기록</button></span>
@@ -630,6 +632,9 @@
     var n = dayDiff(item.due);
     return n === null ? 9999 : n;
   }
+  function dayKey(it){
+    return String(it.done_at || (it._override && it._override.at) || it.dismissed_at || it.updated_at || it.due || "").slice(0, 10);
+  }
   function esc(s){
     return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
@@ -689,9 +694,9 @@
   function applyData(obj, offline){
     DATA = obj && obj.items ? obj : {meta:{}, items:[]};
     RAW = DATA.items.map(function(it, i){
-      return Object.assign({id:"item-" + i}, it);
+      return Object.assign({id: it.id || ("t:" + (it.title || i))}, it);
     });
-    pruneOV();
+    if(!offline) pruneOV();
     materialize();
     var meta = DATA.meta || {};
     $("upd-label").textContent = meta.updated_label || fmtMD(meta.updated_at) || "—";
@@ -701,16 +706,32 @@
     histBadge();
     renderAll();
   }
+  var loadSeq = 0;
   function load(manual){
     var btn = $("refresh-btn");
     if(manual) btn.classList.add("spin");
+    var my = ++loadSeq;
     var done = function(){
       if(manual) setTimeout(function(){ btn.classList.remove("spin"); }, 450);
     };
     fetch("./tasks.json?t=" + Date.now(), {cache:"no-store"})
       .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function(j){ applyData(j, false); done(); })
+      .then(function(j){
+        if(my !== loadSeq) return done();              /* 늦게 온 옛 응답은 버린다 */
+        var curV = (DATA.meta && DATA.meta.version) || 0;
+        var newV = (j.meta && j.meta.version) || 0;
+        if(newV < curV){                                /* 서버가 더 옛 버전이면 덮어쓰지 않는다 */
+          setLive("on", "서버 데이터가 아직 v" + newV + " · 화면 v" + curV);
+          $("upd-age").textContent = ageText(DATA.meta.updated_at);
+          return done();
+        }
+        if(!manual && DATA.meta && j.meta && DATA.meta.updated_at === j.meta.updated_at){
+          setLive("on", "최신 데이터 연결됨"); return done();
+        }
+        applyData(j, false); done();
+      })
       .catch(function(){
+        if(my !== loadSeq) return done();
         if(!DATA.items.length){
           applyData(readFallback(), true);
         }else{
@@ -747,13 +768,14 @@
   }
   function sortGroup(items, status){
     return items.slice().sort(function(a,b){
+      if(status === "done" || status === "dismissed"){
+        var ka = dayKey(a), kb = dayKey(b);
+        if(ka !== kb) return kb.localeCompare(ka);
+        if(state.sort === "title") return String(a.title||"").localeCompare(String(b.title||""), "ko");
+        return 0;
+      }
       if(state.sort === "title"){
         return String(a.title||"").localeCompare(String(b.title||""), "ko");
-      }
-      if(status === "done" || status === "dismissed"){
-        var ka = String((status === "done" ? a.done_at : (a._override && a._override.at)) || "");
-        var kb = String((status === "done" ? b.done_at : (b._override && b._override.at)) || "");
-        return kb.localeCompare(ka);
       }
       if(state.sort === "priority"){
         var pa = a.priority || 9, pb = b.priority || 9;
@@ -824,15 +846,15 @@
     var acts = "";
     if(it.status === "action" || it.status === "progress"){
       acts = '<div class="c-acts">'
-        + '<button class="qa ok" type="button" data-act="done" data-id="' + esc(it.id) + '">✅ 완료</button>'
-        + '<button class="qa no" type="button" data-act="dismiss" data-id="' + esc(it.id) + '">🚫 필요 없음</button>'
+        + '<button class="qa ok" type="button" data-act="done" data-id="' + esc(it.id) + '">완료</button>'
+        + '<button class="qa no" type="button" data-act="dismiss" data-id="' + esc(it.id) + '">필요 없음</button>'
         + '</div>';
     }else if(it._override){
       acts = '<div class="c-acts">'
-        + '<button class="qa undo" type="button" data-act="undo" data-id="' + esc(it.id) + '">↩️ 되돌리기</button>'
+        + '<button class="qa undo" type="button" data-act="undo" data-id="' + esc(it.id) + '">되돌리기</button>'
         + '</div>';
     }
-    return '<div class="card" role="button" tabindex="0" data-id="' + esc(it.id) + '">'
+    return '<div class="card" role="button" tabindex="0" data-id="' + esc(it.id) + '" data-status="' + esc(it.status) + '">'
       + '<div class="c-top">'
       +   stHTML
       +   '<span class="badge" data-cat="' + esc(groupOf(it)) + '">' + esc(it.area || GROUP_LABEL[groupOf(it)]) + '</span>'
@@ -853,7 +875,7 @@
   function datedCards(sub){
     var buckets = [];
     sub.forEach(function(it){
-      var day = it.done_at || ((it._override && it._override.at) || "").slice(0,10) || "";
+      var day = dayKey(it);
       var last = buckets[buckets.length-1];
       if(last && last.k === day) last.items.push(it);
       else buckets.push({k:day, items:[it]});
@@ -864,6 +886,7 @@
     }).join("");
   }
   function cardsFor(items, status){
+    if(status === "done" || status === "dismissed") return datedCards(sortGroup(items, status));
     if(status !== "all") return sortGroup(items, status).map(cardHTML).join("");
     var out = "";
     ORDER.forEach(function(k){
@@ -897,7 +920,11 @@
         + '</div>';
     }
     listEl.innerHTML = html;
-    state.view = items;
+    var byId = {};
+    items.forEach(function(it){ byId[it.id] = it; });
+    var order = Array.prototype.map.call(listEl.querySelectorAll(".card"), function(el){ return byId[el.dataset.id]; })
+      .filter(Boolean);
+    state.view = order.length ? order : items;
     renderCount();
   }
   function renderAll(){
@@ -972,8 +999,7 @@
     return null;
   }
   function ovLabel(st){
-    if(st === "done") return "완료";
-    if(st === "dismissed") return "필요 없음";
+    if(STATUS[st]) return STATUS[st].label;
     return st || "";
   }
   /* 화면에서 바꿈 기록 — 브라우저에 남기고 '내 기록'으로 보여 준다 */
@@ -997,16 +1023,27 @@
     if(isNaN(d.getTime())) return String(iso).slice(0, 16).replace("T", " ");
     return (d.getMonth()+1) + "/" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
-  /* 서버가 내 체크를 이미 반영했을 때만 정리한다. 서버 갱신 시각만으로는 지우지 않는다. */
+  /* 서버가 내 체크를 이미 반영했을 때만 정리한다.
+     - 같은 상태 = 반영됨
+     - 서버가 다른 터미널 상태로 확정(done·dismissed) = 내 체크는 의미 없어짐
+     - action↔progress 이동은 유지 (내 체크를 모른 채 다른 사람이 옮긴 것)
+     - 목록에서 사라진 항목은 7일 유예 뒤 정리 (id 변경 대비) */
+  var TERMINAL = {done:1, dismissed:1};
   function pruneOV(){
     var changed = false;
     Object.keys(OV.items).forEach(function(id){
       var o = OV.items[id] || {};
       var it = rawItem(id);
       var why = null;
-      if(!it) why = "목록에서 마감 정리";
-      else if(it.status === o.status) why = "서버에 반영됨";
-      else if(o.base && it.status !== o.base) why = "서버에서 상태가 바뀜";
+      if(!it){
+        if(!o.missSince){ o.missSince = isoNow(); changed = true; return; }
+        if(Date.now() - new Date(o.missSince).getTime() < 7*864e5) return;
+        why = "목록에서 사라짐(7일)";
+      }else{
+        if(o.missSince){ delete o.missSince; changed = true; }
+        if(it.status === o.status) why = "서버에 반영됨";
+        else if(TERMINAL[it.status] && it.status !== o.base) why = "서버에서 " + ovLabel(it.status) + "(으)로 확정";
+      }
       if(why){
         delete OV.items[id];
         changed = true;
@@ -1055,10 +1092,13 @@
   function undoLast(){
     if(!lastAction) return;
     var it = rawItem(lastAction.id);
+    var cur = OV.items[lastAction.id];
+    var from = cur ? cur.status : (it ? it.status : "");
     if(lastAction.prev) OV.items[lastAction.id] = lastAction.prev;
     else delete OV.items[lastAction.id];
+    var to = lastAction.prev ? lastAction.prev.status : (it ? it.status : "");
     if(it) logMine({at: isoNow(), id: lastAction.id, title: it.title, group: groupOf(it),
-                    from: it.status, to: (lastAction.prev && lastAction.prev.status) || it.status, note: "되돌리기"});
+                    from: from, to: to, note: "되돌리기"});
     saveOV(); materialize(); renderAll();
     showToast("되돌렸습니다", null);
   }
@@ -1169,12 +1209,16 @@
   });
 
   /* ---------- sheet ---------- */
-  var lastFocus = null;
+  var lastFocusId = null;
   function openSheet(id){
     var it = DATA.items.filter(function(x){ return x.id === id; })[0];
     if(!it) return;
     state.openId = id;
-    lastFocus = document.activeElement;
+    if(!sheet.classList.contains("on")){
+      var ae = document.activeElement;
+      var c = ae && ae.closest ? ae.closest(".card") : null;
+      lastFocusId = c ? c.dataset.id : null;
+    }
 
     $("sh-cat").textContent = it.area || CAT_LABEL[it.category] || "분류";
     var pill = $("sh-status");
@@ -1236,16 +1280,17 @@
     sheet.classList.add("on"); scrim.classList.add("on");
     sheet.setAttribute("aria-hidden","false");
     document.body.style.overflow = "hidden";
+    setBackgroundInert(true);
     $("sh-body").scrollTop = 0;
     $("sh-close").focus();
   }
   function renderSheetActs(it){
     var el = $("sh-acts"), h = "";
     if(it.status === "action" || it.status === "progress"){
-      h = '<button class="qa ok" type="button" data-act="done" data-id="' + esc(it.id) + '">✅ 완료</button>'
-        + '<button class="qa no" type="button" data-act="dismiss" data-id="' + esc(it.id) + '">🚫 필요 없음</button>';
+      h = '<button class="qa ok" type="button" data-act="done" data-id="' + esc(it.id) + '">완료</button>'
+        + '<button class="qa no" type="button" data-act="dismiss" data-id="' + esc(it.id) + '">필요 없음</button>';
     }else if(it._override){
-      h = '<button class="qa undo" type="button" data-act="undo" data-id="' + esc(it.id) + '">↩️ 되돌리기</button>';
+      h = '<button class="qa undo" type="button" data-act="undo" data-id="' + esc(it.id) + '">되돌리기</button>';
     }else{
       h = '<span class="sh-act-note">서버에서 이미 완료된 항목입니다.</span>';
     }
@@ -1256,7 +1301,13 @@
     sheet.setAttribute("aria-hidden","true");
     document.body.style.overflow = "";
     state.openId = null;
-    if(lastFocus && lastFocus.focus) lastFocus.focus();
+    if(!hpanel.classList.contains("on")) setBackgroundInert(false);
+    if(lastFocusId){
+      var sel = '.card[data-id="' + (window.CSS && CSS.escape ? CSS.escape(lastFocusId) : lastFocusId) + '"]';
+      var el = listEl.querySelector(sel);
+      if(el) el.focus();
+      lastFocusId = null;
+    }
   }
   $("sh-close").addEventListener("click", closeSheet);
   scrim.addEventListener("click", closeSheet);
@@ -1325,9 +1376,18 @@
 
   /* ---------- 업데이트 기록 ---------- */
   var hpanel = $("hpanel"), hscrim = $("hscrim");
+  function histDays(){
+    var h = Array.isArray(DATA.history) ? DATA.history.slice()
+      : (DATA.meta && Array.isArray(DATA.meta.history) ? DATA.meta.history.slice() : []);
+    h.sort(function(a, b){ return new Date(b && b.at || 0) - new Date(a && a.at || 0); });
+    return h;
+  }
   function histBadge(){
-    var hist = DATA.history || (DATA.meta && DATA.meta.history) || [];
-    var n = hist.length ? (hist[0].entries || []).length : 0;
+    var days = histDays();
+    var top = days[0];
+    var seen = "";
+    try{ seen = localStorage.getItem("wd-hist-seen") || ""; }catch(e){}
+    var n = (top && String(top.at) > seen) ? (top.entries || []).length : 0;
     var btn = $("hist-btn");
     var old = btn.querySelector(".hn");
     if(old) old.remove();
@@ -1352,24 +1412,26 @@
       }).join("");
       h += '<div class="hp-note">화면 체크는 이 브라우저에만 저장됩니다. 서버 데이터가 따라오면 위에 남기고 목록에서 정리합니다.</div></div>';
     }
-    var days = DATA.history || (DATA.meta && DATA.meta.history) || [];
+    var days = histDays().slice(0, 14);
+    var known = GROUPS.map(function(g){ return g.key; });
     days.forEach(function(day){
-      var entries = day.entries || [];
+      var entries = Array.isArray(day.entries) ? day.entries : [];
       h += '<div class="hp-day"><div class="hp-dh">' + esc(day.label || fmtFull(day.at)) + '<span class="dc">' + entries.length + '건</span></div>';
       if(day.note) h += '<div class="hp-note">' + esc(day.note) + '</div>';
-      var byG = {};
-      entries.forEach(function(en){ (byG[en.group] = byG[en.group] || []).push(en); });
-      GROUPS.forEach(function(g){
-        var arr = byG[g.key] || [];
-        if(!arr.length) return;
-        h += '<div class="hp-grp"><div class="hp-gh">' + esc(g.full) + '</div>'
+      function block(label, arr){
+        if(!arr.length) return "";
+        return '<div class="hp-grp"><div class="hp-gh">' + esc(label) + '</div>'
           + arr.map(function(en){
               return '<div class="hp-e"><div class="hp-top"><span class="hp-k ' + esc(en.kind) + '">'
                 + esc(KIND[en.kind] || en.kind) + '</span><span class="hp-t">' + esc(fmtStamp(day.at)) + '</span></div>'
                 + '<div class="hp-tt">' + esc(en.title) + '</div>'
                 + (en.detail ? '<div class="hp-d">' + esc(en.detail) + '</div>' : '') + '</div>';
             }).join("") + '</div>';
+      }
+      GROUPS.forEach(function(g){
+        h += block(g.full, entries.filter(function(en){ return en.group === g.key; }));
       });
+      h += block("기타", entries.filter(function(en){ return known.indexOf(en.group) < 0; }));
       h += '</div>';
     });
     if(!h) h = '<div class="empty"><b>아직 기록이 없습니다</b>대시보드를 갱신하면 여기에 날짜·업무 종류별로 쌓입니다.</div>';
@@ -1381,12 +1443,21 @@
     hpanel.classList.add("on"); hscrim.classList.add("on");
     hpanel.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
+    setBackgroundInert(true);
     $("hp-close").focus();
+    var top = histDays()[0];
+    try{ localStorage.setItem("wd-hist-seen", String(top && top.at || "")); }catch(e){}
+    histBadge();
   }
   function closeHistory(){
     hpanel.classList.remove("on"); hscrim.classList.remove("on");
     hpanel.setAttribute("aria-hidden", "true");
-    if(!state.openId) document.body.style.overflow = "";
+    if(!state.openId){ document.body.style.overflow = ""; setBackgroundInert(false); }
+  }
+  function setBackgroundInert(on){
+    var w = document.querySelector(".wrap");
+    if(!w) return;
+    if(on) w.setAttribute("inert", ""); else w.removeAttribute("inert");
   }
   $("hist-btn").addEventListener("click", openHistory);
   $("hist-link").addEventListener("click", openHistory);
