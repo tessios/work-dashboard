@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light dark">
+<title>업무 대시보드</title>
+<style>
+  :root{
+    --bg:#FFFFFF; --bg-soft:#F4F5F7; --bg-soft-2:#FAFBFC;
+    --card:#FFFFFF; --card-2:#FAFBFC;
+    --ink:#101318; --ink-2:#363B43; --sub:#787F8A;
+    --line:#E7E9EC; --line-soft:#F0F2F4; --line-hover:#D6DAE0;
+    --action:#C2353F; --action-soft:#FBEDEE;
+    --progress:#94620E; --progress-soft:#FBF3E5;
+    --done:#0E7462; --done-soft:#E9F4F1;
+    --shadow-sm:0 1px 2px rgba(16,20,28,.05);
+    --shadow-md:0 8px 24px rgba(16,20,28,.09);
+    --shadow-lg:0 20px 56px rgba(12,16,24,.18);
+    --r:16px; --r-md:14px; --r-sm:10px;
+  }
+  html[data-theme="dark"]{
+    --bg:#0B0C0E; --bg-soft:#191B1F; --bg-soft-2:#141619;
+    --card:#101215; --card-2:#141619;
+    --ink:#EDEFF3; --ink-2:#C4C9D0; --sub:#8B9199;
+    --line:#24272C; --line-soft:#1B1E22; --line-hover:#34383F;
+    --action:#EF7A82; --action-soft:#2A1618;
+    --progress:#E0AC5E; --progress-soft:#241D12;
+    --done:#4FCFB6; --done-soft:#0F2621;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+    --shadow-md:0 8px 26px rgba(0,0,0,.45);
+    --shadow-lg:0 24px 60px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5; letter-spacing:-.012em;
+    min-height:100vh; -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;letter-spacing:inherit;padding:0}
+  input{font-family:inherit;color:inherit}
+  h1,h2,h3,h4,p{margin:0}
+  .wrap{max-width:980px;margin:0 auto;padding:20px 16px 64px}
+
+  /* ---------- header ---------- */
+  .hd{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+  .hd-top{display:flex;align-items:center;gap:11px}
+  .mark{
+    width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;
+    background:var(--ink);color:var(--bg);
+  }
+  .mark svg{width:18px;height:18px}
+  .hd-t h1{font-size:19px;font-weight:800;letter-spacing:-.035em;line-height:1.25}
+  .hd-t p{font-size:12px;color:var(--sub);margin-top:2px;font-weight:500}
+  .hd-btns{margin-left:auto;display:flex;gap:6px}
+  .icon-btn{
+    width:34px;height:34px;border-radius:var(--r-sm);display:grid;place-items:center;
+    background:var(--card);border:1px solid var(--line);color:var(--ink-2);transition:.16s;
+  }
+  .icon-btn:hover{background:var(--bg-soft)}
+  .icon-btn:active{transform:scale(.95)}
+  .icon-btn svg{width:16px;height:16px}
+  .icon-btn.spin svg{animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hd-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);font-weight:500}
+  .live{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--bg-soft);color:var(--ink-2);font-weight:600}
+  .live .dot{width:5px;height:5px;border-radius:50%;background:var(--done)}
+  .live.offline .dot{background:var(--progress)}
+  .hd-meta b{color:var(--ink-2);font-weight:700}
+  .meta-line{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .meta-line .sep{color:var(--line-hover)}
+
+  /* ---------- stats ---------- */
+  .stats{
+    display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:20px;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
+  }
+  .stat{position:relative;text-align:left;padding:13px 13px 12px;transition:background .16s}
+  .stat + .stat{border-left:1px solid var(--line)}
+  .stat:hover{background:var(--bg-soft-2)}
+  .stat[aria-pressed="true"]{background:var(--bg-soft)}
+  .stat[aria-pressed="true"]::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:2px;
+  }
+  .stat .s-l{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--sub);letter-spacing:0}
+  .stat .s-l i{width:5px;height:5px;border-radius:50%;background:var(--tone);display:inline-block;flex:none}
+  .stat .s-n{font-size:27px;font-weight:800;letter-spacing:-.05em;line-height:1.15;margin-top:4px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .stat .s-n span{font-size:12px;font-weight:700;color:var(--sub);margin-left:2px;letter-spacing:0}
+  .stat .s-s{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.4;display:none}
+  .stat.action{--tone:var(--action)}
+  .stat.progress{--tone:var(--progress)}
+  .stat.done{--tone:var(--done)}
+
+  /* ---------- controls ---------- */
+  .controls{margin-bottom:6px}
+  .search{position:relative;margin-bottom:4px}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--sub)}
+  .search input{
+    width:100%;height:44px;border-radius:var(--r-md);border:1px solid transparent;background:var(--bg-soft);
+    padding:0 40px 0 36px;font-size:14px;outline:none;transition:background .16s, box-shadow .16s;
+  }
+  .search input::placeholder{color:var(--sub)}
+  .search input:focus{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--ink)}
+  .search .clear{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:8px;display:none;place-items:center;color:var(--sub);font-size:13px}
+  .search.has-value .clear{display:grid}
+
+  .tabs{display:flex;gap:19px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin:6px 0 12px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{
+    position:relative;flex:none;display:inline-flex;align-items:baseline;gap:5px;
+    padding:9px 0 10px;font-size:13px;font-weight:600;color:var(--sub);white-space:nowrap;transition:color .16s;
+  }
+  .tabs button .n{font-size:11px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+  .tabs button:hover{color:var(--ink-2)}
+  .tabs button[aria-pressed="true"]{color:var(--ink);font-weight:800}
+  .tabs button[aria-pressed="true"] .n{color:var(--ink-2)}
+  .tabs button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink);border-radius:2px}
+
+  .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin-bottom:12px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none;white-space:nowrap;padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;
+    background:var(--bg-soft);color:var(--ink-2);transition:background .16s, color .16s;
+  }
+  .chip:hover{background:var(--line-soft)}
+  html[data-theme="dark"] .chip:hover{background:var(--line)}
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+  .chip .cn{opacity:.55;margin-left:3px;font-weight:700;font-variant-numeric:tabular-nums}
+  .chip[aria-pressed="true"] .cn{opacity:.7}
+
+  .list-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .list-meta .cnt{font-size:12px;color:var(--sub);font-weight:600}
+  .list-meta .cnt b{color:var(--ink-2);font-weight:800;font-variant-numeric:tabular-nums}
+  .sortwrap{position:relative;flex:none}
+  .sort-btn{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--ink-2);padding:5px 7px;border-radius:8px;transition:background .16s}
+  .sort-btn:hover{background:var(--bg-soft)}
+  .sort-btn svg{width:11px;height:11px;opacity:.7}
+  .sort-menu{
+    position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:142px;padding:5px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-md);
+    display:none;
+  }
+  .sort-menu.on{display:block}
+  .sort-menu button{display:flex;width:100%;align-items:center;gap:6px;padding:9px 10px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--ink-2);text-align:left}
+  .sort-menu button:hover{background:var(--bg-soft)}
+  .sort-menu button[aria-checked="true"]{background:var(--bg-soft);color:var(--ink);font-weight:800}
+  .sort-menu .tick{margin-left:auto;font-weight:900;opacity:0}
+  .sort-menu button[aria-checked="true"] .tick{opacity:1}
+
+  /* ---------- list ---------- */
+  main{display:flex;flex-direction:column;gap:26px;margin-top:14px}
+  .group{display:flex;flex-direction:column}
+  .g-hd{display:flex;align-items:center;gap:7px;padding:0 2px;margin-bottom:9px}
+  .g-hd .g-dot{width:6px;height:6px;border-radius:50%;background:var(--sub);flex:none}
+  .group.action .g-dot{background:var(--action)}
+  .group.progress .g-dot{background:var(--progress)}
+  .group.done .g-dot{background:var(--done)}
+  .g-hd h2{font-size:13px;font-weight:800;letter-spacing:-.015em}
+  .g-hd .gc{font-size:11.5px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+  .g-hd .gh-hint{margin-left:auto;font-size:11.5px;color:var(--sub);font-weight:500}
+  .cards{display:flex;flex-direction:column;gap:8px}
+  .date-hd{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:var(--sub);margin:6px 2px 0}
+  .date-hd:first-child{margin-top:0}
+  .date-hd::after{content:"";flex:1;height:1px;background:var(--line)}
+  .date-hd .dc{font-size:10.5px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+
+  .card{
+    position:relative;width:100%;text-align:left;padding:13px 14px 12px;border-radius:var(--r-md);
+    background:var(--card);border:1px solid var(--line);
+    display:flex;flex-direction:column;gap:6px;cursor:pointer;
+    transition:border-color .16s, box-shadow .16s, background .16s;
+  }
+  .card:hover{border-color:var(--line-hover);box-shadow:var(--shadow-sm)}
+  .card:active{background:var(--card-2)}
+  .card:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .card .c-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--bg-soft);color:var(--ink-2);letter-spacing:0}
+  .badge.mine{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}
+  .due{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums;letter-spacing:0}
+  .due.urgent{color:var(--action)}
+  .due.soon{color:var(--progress)}
+  .due.done{color:var(--sub)}
+  .card h3{font-size:14.5px;font-weight:700;letter-spacing:-.025em;line-height:1.4;color:var(--ink);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card .c-sum{font-size:12.5px;color:var(--sub);line-height:1.5;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card .c-next{display:flex;align-items:flex-start;gap:5px;font-size:12px;color:var(--ink-2);font-weight:600;line-height:1.45;margin-top:1px}
+  .card .c-next .arw{color:var(--sub);font-weight:700;flex:none}
+  .card .c-next .t{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .card .c-acts{display:flex;gap:6px;padding-top:9px;margin-top:2px;border-top:1px solid var(--line-soft)}
+  .group.done .card{background:var(--card-2)}
+  .group.done .card h3{color:var(--ink-2);font-weight:600}
+  .group.done .card .c-next{display:none}
+  .group.dismissed .card{background:var(--bg-soft-2);border-color:var(--line-soft)}
+  .group.dismissed .g-hd h2{color:var(--ink-2)}
+  .group.dismissed .g-dot{background:var(--line-hover)}
+  .group.dismissed .card h3{color:var(--sub);font-weight:600;text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:var(--line-hover)}
+  .group.dismissed .card .c-sum{opacity:.75}
+  .group.dismissed .card .c-next{display:none}
+
+  .qa{
+    flex:1;height:33px;padding:0 8px;border-radius:9px;font-size:12px;font-weight:700;letter-spacing:-.01em;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;
+    background:var(--bg-soft);color:var(--ink-2);transition:filter .15s, background .15s;
+  }
+  .qa:hover{filter:brightness(.965)}
+  html[data-theme="dark"] .qa:hover{filter:brightness(1.25)}
+  .qa:active{transform:scale(.985)}
+  .qa.ok{background:var(--done-soft);color:var(--done)}
+  .qa.no{color:var(--sub)}
+  .qa.undo{color:var(--ink-2)}
+
+  /* ---------- check bar ---------- */
+  .checkbar{
+    display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:10px 11px;
+    border-radius:var(--r-md);background:var(--bg-soft);
+  }
+  .checkbar[hidden]{display:none}
+  .cb-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .cb-t{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--ink)}
+  .cb-n{font-size:10.5px;font-weight:800;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 7px;font-variant-numeric:tabular-nums}
+  .cb-list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font-size:11.5px;font-weight:600;color:var(--ink-2)}
+  .cb-list::-webkit-scrollbar{display:none}
+  .cb-i b{color:var(--ink);font-weight:800}
+  .cb-sep{color:var(--sub);opacity:.5}
+  .cb-copy{height:32px;padding:0 12px;border-radius:9px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;flex:none;transition:opacity .15s}
+  .cb-copy:hover{opacity:.88}
+  .cb-copy.done{background:var(--done);color:#fff}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+    z-index:90;display:flex;align-items:center;gap:4px;max-width:calc(100% - 28px);
+    background:var(--ink);color:var(--bg);border-radius:12px;padding:9px 9px 9px 15px;
+    box-shadow:var(--shadow-lg);font-size:12.5px;font-weight:700;letter-spacing:-.01em;
+    opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .toast button{font-size:12.5px;font-weight:800;color:var(--bg);opacity:.75;padding:6px 10px;border-radius:8px;background:rgba(127,127,127,.22);flex:none}
+  .toast button:hover{opacity:1}
+
+  .empty{padding:52px 18px;text-align:center;color:var(--sub);font-size:13px}
+  .empty b{display:block;font-size:14.5px;color:var(--ink-2);margin-bottom:6px;font-weight:700}
+  .empty button{color:var(--ink);font-weight:700;text-decoration:underline;font-size:13px}
+
+  footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;font-size:11.5px;color:var(--sub);line-height:1.6}
+  footer code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;background:var(--bg-soft);padding:1px 5px;border-radius:5px}
+
+  /* ---------- sheet ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(10,13,20,.38);opacity:0;pointer-events:none;transition:opacity .22s;z-index:60}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;top:auto;z-index:61;
+    display:flex;flex-direction:column;max-height:90vh;
+    background:var(--card);border-radius:20px 20px 0 0;box-shadow:var(--shadow-lg);
+    transform:translateY(102%);visibility:hidden;pointer-events:none;
+    transition:transform .28s cubic-bezier(.2,.8,.2,1), opacity .22s, visibility .28s;
+  }
+  .sheet.on{transform:translateY(0);visibility:visible;pointer-events:auto}
+  .sh-head{flex:none;padding:8px 18px 10px;touch-action:pan-y}
+  .sh-grip{width:36px;height:4px;border-radius:99px;background:var(--line-hover);margin:2px auto 12px}
+  .sh-top{display:flex;align-items:center;gap:6px;margin-bottom:9px}
+  .status-pill{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:0}
+  .status-pill.action{background:var(--action-soft);color:var(--action)}
+  .status-pill.progress{background:var(--progress-soft);color:var(--progress)}
+  .status-pill.done{background:var(--done-soft);color:var(--done)}
+  .status-pill.dismissed{background:var(--bg-soft);color:var(--sub)}
+  .sh-count{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+  .sh-x{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--sub);background:var(--bg-soft);font-size:13px;flex:none}
+  .sh-x:hover{background:var(--line-soft)}
+  #sh-title{font-size:18px;font-weight:800;letter-spacing:-.035em;line-height:1.35;word-break:keep-all}
+  .sh-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 18px 18px;
+    border-top:1px solid var(--line-soft);margin-top:2px}
+  .sh-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+  .sh-fact{background:var(--bg-soft);border-radius:10px;padding:9px 11px}
+  .sh-fact .k{font-size:10.5px;font-weight:700;color:var(--sub);margin-bottom:2px;letter-spacing:0}
+  .sh-fact .v{font-size:12.5px;font-weight:700;color:var(--ink);line-height:1.4}
+  .sh-sec{margin-bottom:16px}
+  .sh-sec:last-child{margin-bottom:4px}
+  .sh-sec h4{font-size:11px;font-weight:700;color:var(--sub);margin-bottom:6px;letter-spacing:.01em}
+  .sh-sec p{font-size:13.5px;line-height:1.7;color:var(--ink-2);white-space:pre-wrap;word-break:keep-all}
+  .sh-next{background:var(--bg-soft);border-radius:12px;padding:12px 13px;display:flex;align-items:flex-start;gap:10px}
+  .sh-next p{font-size:13.5px;font-weight:700;color:var(--ink);flex:1;line-height:1.5}
+  .sh-next .cp{font-size:11.5px;font-weight:800;color:var(--ink-2);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 9px;flex:none;transition:.15s}
+  .sh-next .cp:hover{border-color:var(--line-hover)}
+  .sh-done-next{font-size:13px;color:var(--sub);background:var(--bg-soft);border-radius:12px;padding:12px 13px;line-height:1.6}
+  .sh-foot{
+    flex:none;display:flex;align-items:center;gap:8px;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);background:var(--card);
+  }
+  .sh-nav{display:flex;gap:6px;flex:none}
+  .sh-nav button{
+    width:42px;height:44px;border-radius:10px;background:var(--card);border:1px solid var(--line);
+    display:grid;place-items:center;color:var(--ink-2);transition:.15s;
+  }
+  .sh-nav button svg{width:16px;height:16px}
+  .sh-nav button:disabled{opacity:.34;cursor:default}
+  .sh-nav button:not(:disabled):hover{background:var(--bg-soft)}
+  .sh-acts{display:flex;gap:8px;flex:1;min-width:0;align-items:center}
+  .sh-acts .qa{height:44px;font-size:13px;border-radius:11px}
+  .sh-acts .qa.ok{background:var(--ink);color:var(--bg);flex:1}
+  .sh-acts .qa.ok:hover{filter:none;opacity:.9}
+  .sh-acts .qa.no{background:var(--bg-soft)}
+  .sh-acts .qa.undo{background:var(--ink);color:var(--bg);flex:1}
+  .sh-act-note{font-size:12px;color:var(--sub);font-weight:600;line-height:1.5}
+
+  @media (min-width:640px){
+    .wrap{padding:34px 28px 84px}
+    .hd-top{gap:13px}
+    .mark{width:38px;height:38px;border-radius:12px}
+    .hd-t h1{font-size:22px}
+    .hd-t p{font-size:12.5px}
+    .icon-btn{width:36px;height:36px}
+    .stats{margin-bottom:22px}
+    .stat{padding:16px 18px 15px}
+    .stat .s-n{font-size:32px}
+    .stat .s-s{display:block}
+    .cards{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .date-hd{grid-column:1/-1;margin-top:8px}
+    .card{padding:14px 16px 13px}
+    .card h3{font-size:15px}
+    .sheet{
+      left:50%;right:auto;bottom:auto;top:50%;width:min(600px,calc(100% - 40px));
+      max-height:84vh;border-radius:20px;
+      transform:translate(-50%,-47%) scale(.985);opacity:0;
+      transition:transform .22s ease, opacity .18s ease, visibility .22s;
+    }
+    .sheet.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+    .sh-head{padding:10px 24px 10px}
+    .sh-grip{display:none}
+    .sh-top{margin-top:4px}
+    .sh-body{padding:14px 24px 20px}
+    #sh-title{font-size:19px}
+    .sh-foot{padding:12px 24px 16px;border-radius:0 0 20px 20px}
+  }
+  @media (min-width:980px){
+    .cards{grid-template-columns:1fr 1fr 1fr}
+    .group.done .cards{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:430px){
+    .sub-extra{display:none}
+    .stat{padding:12px 11px 11px}
+    .stat .s-n{font-size:25px}
+    .stat .s-l{font-size:11px}
+    .tabs{gap:16px}
+    .tabs button{font-size:12.5px}
+    .tabs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
+    .chips{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent)}
+    .cb-list{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 18px),transparent)}
+    .chip{padding:7px 11px;font-size:12px}
+    .g-hd .gh-hint{display:none}
+    .sh-nav button{width:38px}
+    .sh-acts .qa{font-size:12px;padding:0 6px;gap:3px}
+  }
+  /* ---------- 업무 종류 묶음 · 업데이트 기록 ---------- */
+  .group.grp .g-dot{width:7px;height:7px;border-radius:1px;background:var(--ink);transform:rotate(45deg)}
+  .group.grp .g-hd h2{font-size:13px;letter-spacing:-.01em}
+  .group.grp+.group.grp{margin-top:26px}
+  .s-chip{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.01em;padding:2px 7px;border-radius:6px;background:var(--bg-soft);color:var(--sub)}
+  .s-chip.action{background:var(--action-soft);color:var(--action)}
+  .s-chip.progress{background:var(--progress-soft);color:var(--progress)}
+  .s-chip.done{background:var(--done-soft);color:var(--done)}
+  .cb-i .t{margin-left:6px;font-size:10px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
+  .hist-btn{position:relative}
+  .hist-btn .hn{position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:9.5px;font-weight:800;line-height:15px;text-align:center}
+  .hpanel{
+    position:fixed;left:0;right:0;bottom:0;top:auto;z-index:72;
+    display:flex;flex-direction:column;max-height:88vh;
+    background:var(--card);border-radius:20px 20px 0 0;box-shadow:var(--shadow-lg);
+    transform:translateY(102%);visibility:hidden;pointer-events:none;
+    transition:transform .28s cubic-bezier(.22,.61,.36,1), visibility .28s;
+  }
+  .hpanel.on{transform:none;visibility:visible;pointer-events:auto}
+  @media (min-width:760px){
+    .hpanel{left:auto;right:26px;bottom:26px;width:540px;max-height:80vh;border-radius:16px}
+  }
+  .hp-head{display:flex;align-items:flex-start;gap:10px;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+  .hp-head h2{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .hp-head p{margin-top:3px;font-size:11.5px;color:var(--sub)}
+  .hp-head .hp-x{margin-left:auto;flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg-soft);color:var(--ink-2);font-size:14px}
+  .hp-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:20px}
+  .hp-day{display:flex;flex-direction:column;gap:8px}
+  .hp-dh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--ink)}
+  .hp-dh::after{content:"";flex:1;height:1px;background:var(--line)}
+  .hp-dh .dc{order:3;flex:none;font-size:10.5px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+  .hp-note{font-size:11.5px;color:var(--sub);line-height:1.55}
+  .hp-grp{display:flex;flex-direction:column;gap:6px;padding-left:10px;border-left:2px solid var(--line)}
+  .hp-gh{font-size:11.5px;font-weight:800;color:var(--ink-2)}
+  .hp-g{font-size:10px;font-weight:800;color:var(--sub)}
+  .flink{padding:0;font:inherit;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:2px;background:none;border:0;cursor:pointer}
+  .hp-e{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:10px;background:var(--bg-soft)}
+  .hp-e.mine{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+  .hp-top{display:flex;align-items:center;gap:6px}
+  .hp-k{font-size:10px;font-weight:800;padding:1px 6px;border-radius:5px;background:var(--card);color:var(--sub)}
+  .hp-k.done{background:var(--done-soft);color:var(--done)}
+  .hp-k.progress{background:var(--progress-soft);color:var(--progress)}
+  .hp-k.action{background:var(--action-soft);color:var(--action)}
+  .hp-t{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+  .hp-tt{font-size:12.5px;font-weight:700;color:var(--ink);line-height:1.42}
+  .hp-d{font-size:11.5px;color:var(--ink-2);line-height:1.5}
+  @media (max-width:430px){
+    .hp-head{padding:14px 15px 10px}
+    .hp-body{padding:12px 15px calc(18px + env(safe-area-inset-bottom))}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </div>
+      <div class="hd-t">
+        <h1>업무 대시보드</h1>
+        <p id="today-label"><span id="date-label">오늘</span><span class="sub-extra"> · 개인·업무 현황</span></p>
+      </div>
+      <div class="hd-btns">
+        <button class="icon-btn hist-btn" id="hist-btn" type="button" aria-label="업데이트 기록" title="업데이트 기록">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 8v4.4l3.2 2"/></svg>
+        </button>
+        <button class="icon-btn" id="refresh-btn" type="button" aria-label="새로고침" title="새로고침">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 4v5h-5"/></svg>
+        </button>
+        <button class="icon-btn" id="theme-btn" type="button" aria-label="테마 전환" title="테마 전환">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="hd-meta">
+      <span class="live" id="live-pill"><span class="dot"></span><span id="live-text">불러오는 중…</span></span>
+      <span class="meta-line">업데이트 <b id="upd-label">—</b><span class="sep">·</span><span id="upd-age">—</span></span>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="상태 요약">
+    <button class="stat action" data-status="action" type="button" aria-pressed="false">
+      <span class="s-l"><i></i>액션 필요</span>
+      <span class="s-n" data-n="action">–<span>건</span></span>
+      <span class="s-s">내가 결정·발행·전달할 일</span>
+    </button>
+    <button class="stat progress" data-status="progress" type="button" aria-pressed="false">
+      <span class="s-l"><i></i>하는 중</span>
+      <span class="s-n" data-n="progress">–<span>건</span></span>
+      <span class="s-s">진행·응답·예약일 대기</span>
+    </button>
+    <button class="stat done" data-status="done" type="button" aria-pressed="false">
+      <span class="s-l"><i></i>완료</span>
+      <span class="s-n" data-n="done">–<span>건</span></span>
+      <span class="s-s">최근 완료한 주요 성과</span>
+    </button>
+  </section>
+
+  <div class="controls">
+    <div class="search" id="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></svg>
+      <input id="q" type="search" placeholder="검색 · 제목, 메모, 다음 할 일" autocomplete="off" aria-label="검색">
+      <button class="clear" id="q-clear" type="button" aria-label="검색 지우기">✕</button>
+    </div>
+    <div class="tabs" id="seg" role="group" aria-label="상태 필터"></div>
+    <div class="chips" id="chips" role="group" aria-label="카테고리 필터"></div>
+    <div class="list-meta">
+      <span class="cnt" id="count-label">–</span>
+      <div class="sortwrap">
+        <button class="sort-btn" id="sort-btn" type="button" aria-haspopup="true" aria-expanded="false">
+          <span id="sort-label">마감 임박순</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="sort-menu" id="sort-menu" role="menu" aria-label="정렬"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="checkbar" id="checkbar" hidden>
+    <div class="cb-main">
+      <div class="cb-t">내 체크 <span class="cb-n" id="cb-n">0</span></div>
+      <div class="cb-list" id="cb-list"></div>
+    </div>
+    <button class="cb-copy" id="cb-copy" type="button">변경사항 복사</button>
+  </div>
+
+  <main id="list" aria-live="polite"></main>
+
+  <footer>
+    <span>업데이트마다 기록이 남습니다 · <button type="button" class="flink" id="hist-link">업데이트 기록</button></span>
+    <span>체크는 이 브라우저에 저장 · <span id="ver-label"></span></span>
+  </footer>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" aria-hidden="true">
+  <div class="sh-head">
+    <div class="sh-grip"></div>
+    <div class="sh-top">
+      <span class="badge" id="sh-cat">카테고리</span>
+      <span class="status-pill" id="sh-status">상태</span>
+      <span class="sh-count" id="sh-counter">—</span>
+      <button class="sh-x" id="sh-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <h2 id="sh-title">—</h2>
+  </div>
+  <div class="sh-body" id="sh-body">
+    <div class="sh-facts">
+      <div class="sh-fact"><div class="k">마감</div><div class="v" id="sh-due">—</div></div>
+      <div class="sh-fact"><div class="k">분류</div><div class="v" id="sh-area">—</div></div>
+      <div class="sh-fact"><div class="k">갱신</div><div class="v" id="sh-upd">—</div></div>
+    </div>
+    <div class="sh-sec">
+      <h4>메모</h4>
+      <p id="sh-memo">—</p>
+    </div>
+    <div class="sh-sec">
+      <h4>다음 할 일</h4>
+      <div id="sh-next-wrap"></div>
+    </div>
+  </div>
+  <div class="sh-foot">
+    <div class="sh-nav">
+      <button id="sh-prev" type="button" aria-label="이전 항목">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
+      </button>
+      <button id="sh-next" type="button" aria-label="다음 항목">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+      </button>
+    </div>
+    <div class="sh-acts" id="sh-acts"></div>
+  </div>
+</aside>
+
+<div class="scrim" id="hscrim"></div>
+<aside class="hpanel" id="hpanel" role="dialog" aria-modal="true" aria-labelledby="hp-title" aria-hidden="true">
+  <div class="hp-head">
+    <div>
+      <h2 id="hp-title">업데이트 기록</h2>
+      <p>업무 종류별로 무엇이 바뀌었는지 날짜와 함께 남깁니다.</p>
+    </div>
+    <button class="hp-x" id="hp-close" type="button" aria-label="기록 닫기">✕</button>
+  </div>
+  <div class="hp-body" id="hp-body"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-msg"></span><button type="button" id="toast-undo">되돌리기</button></div>
+
+<script type="application/json" id="fallback-data">{"meta":{"version":6,"updated_at":"2026-11-30T20:47:03+09:00","updated_label":"2026-11-30 20:47","note":"공개 저장소용 일반화 데이터 · 개인정보 미포함","groups":[{"key":"content","label":"블로그·콘텐츠","full":"블로그·콘텐츠·웹소설"},{"key":"dev","label":"개발·앱","full":"개발·앱"},{"key":"work","label":"회사·강의","full":"회사·강의·자격증"},{"key":"life","label":"체험단·리뷰·생활","full":"체험단·리뷰·생활"}]},"items":[{"id":"blog-yearend-tidy","status":"action","category":"content","area":"블로그","title":"연말 정리 2안 발행 — 사진 5컷 대기","summary":"원고·모노톤 기준표는 완성. 사진 5컷과 배출 수치만 주시면 바로 발행.","memo":"「1년·중복·파손·유통기한·수리비」 5줄 기준표로 집을 정리하는 글이다. 필요한 사진은 ① 물건 쌓인 코너 Before ② 손글씨 기준표 ③ 버릴 물건 플랫레이 ④ 종량제 봉투·헌 옷 배출 결과 ⑤ 같은 자리 After 5컷이고, 종량제 규격·장수, 헌 옷 무게나 봉지 수, 나눔 봉지 수를 함께 알려주면 빈칸을 채워 발행한다.","next":"사진 5컷 + 배출 수치 전달","due":null,"priority":1,"group":"content"},{"id":"blog-secret-temp","status":"action","category":"content","area":"블로그","title":"본계정 임시저장·링크 작업 3건","summary":"탈모 빗 발행, 라벨르 02 임시저장, 아늑 료칸 네이버 2편 링크 — 로그인만 되면 끝.","memo":"맥 자동화 크롬이 부계정으로 로그인돼 있어 본계정 작업이 멈춰 있다. 네이버 앱에서 일회용 번호를 받아 알려주면 본계정으로 전환해 임시저장본 발행과 아고다 링크 삽입을 한 번에 끝낸다.","next":"네이버 일회용 번호 전달","due":null,"priority":2,"group":"content"},{"id":"novel-write-ep1-3","status":"action","category":"content","group":"content","area":"웹소설","title":"웹소설 1~3화 집필 개시 여부","summary":"바이블 v4와 제목이 확정됐다. 시작 지시만 남았다.","memo":"1부 바이블 v4에 초반 5화 훅과 1~10권 플롯이 들어가 있다. 1~3화부터 집필을 시작할지, 채널과 연재 주기를 먼저 정할지 결정하면 바로 착수한다.","next":"집필 시작·연재 채널 결정","due":null,"priority":2,"updated_at":"2026-11-30T20:47:03+09:00"},{"id":"blog-kidsnack","status":"action","category":"content","area":"블로그","title":"겨울 아이 간식 5종 성분표 비교","summary":"초안 완성. 라벨 사진 7장을 받으면 비교표를 채워 발행.","memo":"홈판에서 반응이 좋았던 주제로 초안을 잡아 두었다. 제품 라벨 사진 7장을 받으면 당류·나트륨·첨가물 비교표를 완성해 발행한다.","next":"라벨 사진 7장 전달","due":null,"priority":3,"group":"content"},{"id":"dev-voice-samples","status":"action","category":"dev","group":"dev","area":"Hemory","title":"화자 표본 보강 — 자동 매칭 안 되는 3명","summary":"한 녹음 10초 이상, 두 녹음 합계 30초 기준에 못 미쳐 자동 매칭이 아직 안 된다.","memo":"대표 목소리는 녹음 1건에서 10초 이상, 또는 2건 합계 30초 이상이 쌓여야 색인된다. 한 분은 이미 자동 매칭이 되고 있고, 나머지 세 분은 표본이 모자라 직접 지정이 필요하다. 앱에서 해당 구간을 지정하면 다음 전사부터 자동으로 이름이 붙는다.","next":"10초 이상 발화 구간 1건씩 지정","due":null,"priority":2,"updated_at":"2026-11-30T20:47:03+09:00"},{"id":"work-cqi-vote","status":"action","category":"work","area":"자격","title":"CQI Council 선거 투표 — 12/1(화) 02:00 KST 마감","summary":"마감이 오늘 17:00 GMT(=12/1 02:00 KST). 이후 확인 메일이 없어 투표 여부는 미확인.","memo":"11/27 21:00 'Last chance to vote' 메일이 아직 읽지 않은 상태다. 본문 기준 마감은 2026-11-30 17:00 GMT, 한국시간 12/1(화) 새벽 2시다. 전용 투표 사이트에서 투표코드를 넣고 후보를 고르면 끝나는 한 단계 일이고, 코드는 공개 저장소에 남기지 않아 메일과 대화에만 있다. 이후 확인·영수증 메일이 없어 했는지는 확인되지 않았다.","next":"메일의 투표코드로 사이트 접속해 제출","due":"2026-12-01","priority":1,"group":"work"},{"id":"work-yearend-party","status":"action","category":"work","group":"work","area":"회사","title":"12/1(화) 품질환경섹션 송년회","summary":"내일 저녁 일정. 오늘 안에 시간·장소를 확인해 두면 좋다.","memo":"내일(12/1 화) 품질환경섹션 송년회가 잡혀 있다. 오늘 저녁에 시작 시간과 장소, 이동 시간을 확인해 두고 캘린더에도 남겨 두면 놓치지 않는다.","next":"시간·장소 확인 후 캘린더 등록","due":"2026-12-01","priority":1,"updated_at":"2026-11-30T20:47:03+09:00"},{"id":"work-api570","status":"action","category":"work","area":"자격","title":"API 570 재인증 접수","summary":"12/31 만료. 처리 6~8주라 지금 넣어도 만료 전 완료가 빠듯하다.","memo":"API 570 자격이 12/31에 만료된다. 재인증은 온라인 신청·결제 후 처리에 6~8주 걸리고, 늦으면 추가 요금이 붙으며 만료 3개월이 지나면 재시험이 필요하다. 접수 뒤 나올 유예·만료 처리 안내를 함께 확인해야 한다.","next":"재인증 신청·결제 (12/31 만료)","due":"2026-12-31","priority":1,"group":"work"},{"id":"work-vi-c024","status":"action","category":"work","area":"자격","title":"Vibration Institute C024 재인증","summary":"인증이 8/28 만료. 6개월 유예 안에 C024 양식을 내야 함.","memo":"Vibration Institute 인증이 2026-08-28에 만료됐고 6개월 유예기간이 2027-02-28까지다. C024 양식으로 재인증 신청서를 내고 수수료를 결제하면 된다. API 570과 함께 이번에 정리해 두면 좋다.","next":"C024 양식 작성·제출 (~2027-02-28)","due":"2027-02-28","priority":2,"group":"work"},{"id":"work-claude-login","status":"action","category":"work","area":"AI 협업","title":"맥 크롬 클로드 로그인 — 기획 분업 재개","summary":"클로드가 로그아웃 상태라 11/29 기획·검토를 제미나이로 대체했다. 한 번만 로그인하면 병행 가능.","memo":"맥 자동화 크롬에서 클로드가 로그아웃돼 있어 기획·코드 검토를 클로드로 돌리지 못했고, 그날은 제미나이 웹으로 대체했다. 맥에서 한 번 로그인해 두면 다음 글부터 '기획은 클로드, 검토는 제미나이' 분업을 그대로 쓸 수 있다. 로그인은 사용자 손이 필요하다.","next":"맥 크롬에서 클로드 1회 로그인","due":null,"priority":2,"group":"work"},{"id":"work-opening-caption","status":"action","category":"work","group":"work","area":"강의","title":"통합 오프닝 v3 차트 구간 가사 캡션 제거 여부","summary":"3:29.9~3:33.6에 '♪ 꿈꾸던 어른이 되었나요?' 캡션이 남아 있다. 빼려면 다시 렌더.","memo":"엔딩 문구는 바꿨지만 차트 장면의 가사 캡션은 그대로 뒀다. 사내 교육용이라 가사를 남겨도 되고, 지우면 그 구간만 다시 렌더해 올린다.","next":"캡션 제거·유지 결정","due":null,"priority":2,"updated_at":"2026-11-30T20:47:03+09:00"},{"id":"life-skt-vippick","status":"action","category":"life","area":"생활","title":"SKT 11월 VIP PICK — 오늘 23:59 마감","summary":"11월 몫은 오늘(11/30 월) 23:59까지. PICK 1개는 받은 뒤 취소가 안 된다.","memo":"공식 페이지에서 11월 VIP PICK 항목 28개를 확인했다. 월 1개, 받은 뒤 취소 불가, 일부는 선착순이라 오늘 안에 실제로 쓸 한 건을 골라야 한다. 후보는 투썸·뚜레쥬르·요기요 자담치킨·이마트·스피드메이트 엔진오일·CGV 무료관람이다. 109 이상 요금제의 클럽 프리미엄 11월 쿠폰도 오늘까지 선착순이다. 로그인 전에 본 페이지라 이미 받았는지는 확인되지 않았다.","next":"오늘 안에 VIP PICK 1건 선택·다운로드","due":"2026-11-30","priority":1,"group":"life"},{"id":"review-coupang-d15","status":"action","category":"review","area":"쿠팡","title":"쿠팡 만료 임박 리뷰 3건 (12/13·12/15)","summary":"12/13 만료 2건에 12/15 만료 아동 티셔츠가 더해졌다. 티셔츠는 텍스트·사진 중 선택 대기.","memo":"9/14 배송분 두 건이 12/13에 만료되고, 9/16 배송분 아동 긴팔 티셔츠가 12/15에 만료된다. 티셔츠는 15일 전 알림으로 미작성 상태를 확인했고 텍스트로 돌릴지 실물 사진을 찍을지 정하면 된다. 에센스는 실물 사진이 있어야 포토리뷰가 된다.","next":"티셔츠 리뷰 방식 결정 + 에센스 사진","due":"2026-12-13","priority":1,"updated_at":"2026-11-30T20:47:03+09:00","group":"life"},{"id":"life-family-supabase","status":"action","category":"life","area":"가족","title":"가족 대시보드 Supabase 일시정지 — 복구 여부 결정","summary":"무료 플랜 7일 비활성으로 프로젝트가 멈췄다. 90일 안에 복구하지 않으면 되살릴 수 없다.","memo":"11/29 08:03 '프로젝트 일시정지' 메일이 왔다. 무료 플랜이 7일 동안 쓰이지 않아 멈춘 것이고, 대시보드에서 unpause 하면 다시 돈다. 90일이 지나면 복원할 수 없고, 지금은 가족 대시보드의 실시간 동기화만 멈춘 상태다.","next":"unpause 여부 결정 (90일 이내)","due":null,"priority":1,"group":"life"},{"id":"life-asiana-skypass","status":"action","category":"life","area":"여행","title":"아시아나 마일리지 스카이패스 사전 연결","summary":"12/17 통합 전 사전 연결·제3자 제공 동의 필요. 미동의 시 적립·사용 제한.","memo":"아시아나클럽과 스카이패스 계정을 통합일(12/17) 전에 연결하고 스카이팀 제3자 제공·국외 이전에 동의해야 한다. 본인인증이 필요해 직접 진행해야 하고, 마일리지는 통합 후에도 아시아나 마일리지로 구분돼 유지된다.","next":"12/17 전 사전 연결·동의 완료","due":"2026-12-17","priority":2,"group":"life"},{"id":"life-starbucks","status":"action","category":"life","area":"생활","title":"스타벅스 골드카드 잔액 환불 — 본인 통화","summary":"ARS 안내대로 본인 명의 휴대폰으로 직접 전화해야 접수됨.","memo":"장기 미사용 골드카드 잔액 환불이 앱에서 막혀 있어 고객센터 본인 확인이 필요하다. 본인 명의 휴대폰으로 고객센터에 걸어 ARS 안내(1→1→4)를 따라가면 접수된다. 접수 뒤 처리 결과는 다시 확인한다.","next":"본인 명의 폰으로 고객센터 통화","due":null,"priority":2,"group":"life"},{"id":"life-rent-credit","status":"action","category":"life","area":"생활","title":"월세 세액공제 증빙 — 12월에 현금영수증 받기","summary":"월세 3년째. 연봉이 올라도 요건 안이면 공제 대상. 12월에 증빙을 받아 두면 된다.","memo":"월세 세액공제는 총급여 요건 안이면 받을 수 있고, 계좌 이체 내역만으로도 증빙이 된다. 12월에 임대인에게 현금영수증 발급을 요청하고, 은행 이체 내역을 내려 받아 모아 두면 연말정산 때 바로 쓸 수 있다. 임대인 인적사항은 공개 저장소에 두지 않는다.","next":"12월 현금영수증 요청 + 이체 내역 정리","due":"2026-12-31","priority":3,"group":"life"},{"id":"money-adpost","status":"action","category":"life","area":"수익화","title":"네이버 애드포스트 재신청 (2027년 1월)","summary":"이번 달 조건 미달. 재신청은 2027년 1월로 미루기로 확정.","memo":"본계정 블로그 애드포스트 재신청은 이번 달 조건 미달로 2027년 1월로 미뤘다. 그때 다시 신청하면 되고, 미리 준비할 것은 없다.","next":"2027년 1월 재신청","due":null,"priority":3,"group":"life"},{"id":"review-glicentin","status":"action","category":"review","area":"체험단","title":"리뷰노트 글리센정 선정 여부 확인","summary":"카톡 선정 안내와 플랫폼 미선정 표시가 상충. 문의 후 회신 없음.","memo":"카카오톡으로는 선정됐다고 안내가 왔는데 플랫폼에는 미선정으로 표시되어 있다. 문의했지만 아직 회신이 없다. 선정이면 제품이 오고, 아니면 리뷰 일정에서 빼면 된다.","next":"플랫폼에 재문의 또는 안내 확인","due":null,"priority":3,"group":"life"},{"id":"life-toss-prime","status":"action","category":"life","area":"생활","title":"토스프라임 처리 결과 확인","summary":"무료 체험 종료 시점이 지났고 해지·유지 결과를 아직 확인하지 못함.","memo":"무료 체험 종료 시점이 지났다. 그 뒤로 해지했는지, 유지로 결제가 넘어갔는지 확인이 안 된 상태라 결제 내역을 보면 바로 정리된다.","next":"결제 내역에서 해지·유지 확인","due":null,"priority":3,"group":"life"},{"id":"life-survey2","status":"action","category":"life","area":"설문","title":"엠브레인 설문 2건 — 13분·4분","summary":"네이버 메일로 설문 2건이 왔다. 짧은 건 4분, 긴 건 13분.","memo":"11/29 17:27 소비자 조사(13분)와 11:22 인식 조사(4분) 안내가 왔다. 둘 다 참여하면 적립금이 들어오고 마감이 짧은 편이라 폰에서 짬날 때 처리하면 된다. 다른 설문처럼 마지막 화면 스크린샷을 남겨 두면 정산 때 편하다.","next":"메일 링크로 2건 참여","due":null,"priority":3,"group":"life"},{"id":"content-webtoon","status":"progress","category":"content","area":"웹툰·이모티콘","title":"이모티콘 24컷 심사 · 웹툰 「3밀리」 1부 유지 · 뽑시 3화 발행 완료","summary":"이모티콘 24컷은 등록 심사 중. 웹툰 1부는 v6.1 그대로. 뽑시 3화는 오늘 3채널 발행.","memo":"가족 캐릭터 이모티콘 24컷은 OGQ에 올려 심사 중이고, 웹툰 「3밀리」 1부 v6.1은 손대지 않았다. 뽑시 3화는 학원 귀가·마주안기·햄토리 인사로 다듬어 네이버와 티스토리 국·영문에 모두 올렸다.","next":"이모티콘 심사 결과 확인","due":null,"priority":3,"updated_at":"2026-11-30T20:47:03+09:00","group":"content"},{"id":"blog-secretwater-format","status":"progress","category":"content","group":"content","area":"블로그","title":"네이버 본계정 발행 글 서식 다듬기","summary":"발행된 휴머노이드 글을 티스토리 스타일(소제목·굵기)로 정리하는 중.","memo":"본문은 그대로 두고 소제목을 '1. …' 형태로 정리하고 굵기를 넣어 읽기 좋게 다듬는 작업이다. 네이버 편집 화면에서 서식만 손보는 일이라 원문·이미지·태그는 건드리지 않는다.","next":"서식 정리 후 발행본 확인","due":null,"priority":3,"updated_at":"2026-11-30T20:47:03+09:00"},{"id":"content-cloba-batch","status":"progress","category":"content","area":"자동화","title":"클로바노트 242건 분할 수집 — 누적 81건, 남은 160건","summary":"오늘 40건 반영(81/242). 남은 160건은 12/4까지 매일 08:15에 40건씩.","memo":"세컨 브레인에 넣을 클로바노트 녹음이 242건이다. 11/29 39건에 오늘 40건을 더해 81건이 들어갔고, 남은 160건은 12/4 08:15 마지막 배치까지 40건씩 받는다. 맥 크롬 쿠키가 풀리면 실행이 QR을 띄우고 스캔 없이는 배치를 돌리지 않는다.","next":"내일 08:15 수집 로그 확인","due":null,"priority":3,"updated_at":"2026-11-30T20:47:03+09:00","group":"dev"},{"id":"review-pipeline","status":"progress","category":"review","area":"체험단","title":"체험단 발표 대기 — 무신사 53건·레뷰 7건·리뷰노트","summary":"무신사 53건(12/1 발표) · 레뷰 7건(12/1·3·4) · 리뷰노트 8건(12/8~11 발표). 모두 배송형·무과금.","memo":"무신사 53건, 레뷰 7건, 리뷰노트 8건을 응모한 상태다. 리뷰노트는 오늘 무과금 배송형 6건에 방한화(여성 250)와 스키장갑(남성 L/XL)을 더했다. 5만원 초과 고단가는 브랜드 대납 조건만 받는 원칙을 유지했다.","next":"12/1 무신사·레뷰 발표 확인","due":null,"priority":2,"updated_at":"2026-11-30T20:47:03+09:00","group":"life"},{"id":"review-coupang-rest","status":"progress","category":"review","area":"쿠팡","title":"쿠팡 잔여 리뷰 27건 · 누적 18,356점","summary":"누적 18,356점 · 미작성 27건. 오늘 4건 포토리뷰 등록 중.","memo":"리뷰 점수 18,356점, 미작성 27건이다. 오늘 염색약·샐러드·영양제·빵 4건의 사진과 한 줄 코멘트를 받아 포토리뷰로 올리는 중이고, 끝나면 점수 변동을 확인해 반영한다.","next":"4건 등록 완료 후 점수 확인","due":null,"priority":2,"updated_at":"2026-11-30T20:47:03+09:00","group":"life"},{"id":"review-photoreview-4","status":"progress","category":"life","group":"life","area":"쿠팡","title":"쿠팡 포토리뷰 4건 등록 — 염색약·샐러드·영양제·빵","summary":"사진 4장과 한 줄 코멘트를 받아 등록 중. 끝나면 점수 변동을 확인한다.","memo":"미쟝센 거품염색, 샐러드, 영양제, 프렌치버터 토스트 네 건의 사진과 코멘트를 받았다. 등록이 끝나면 리뷰 점수가 얼마나 오르는지 확인해 반영한다.","next":"4건 등록 완료·점수 확인","due":null,"priority":2,"updated_at":"2026-11-30T20:47:03+09:00"},{"id":"event-ai-lab","status":"progress","category":"life","area":"이벤트","title":"모두의 AI 실험실 포인트 소진","summary":"잔여 4,561P(11/28 기준). 매일 15:00 자동 소진 실행 중 — 이번 주 안에 0 예상.","memo":"이벤트 포인트가 4,561P 남았던 것을 마지막으로 확인했다. 매일 15시 정기 실행이 앱을 만들어 소진하고 있고, 남은 양으로 보면 이번 주 안에 끝날 것으로 본다. 0이 되면 정기 실행을 끈다.","next":"15:00 자동 소진 결과 확인","due":null,"priority":3,"updated_at":"2026-11-30T20:47:03+09:00","group":"life"},{"id":"done-blog-ai-tools","status":"done","category":"content","group":"content","area":"블로그","title":"AI 도구 3종 비교 글 — 3채널 발행 + 수정본 반영","summary":"네이버 + 티스토리 국·영문(/346·/347). 발행 뒤 수정본으로 다시 올리고 카테고리도 옮겼다.","memo":"세 도구를 직접 써 보고 비교한 글이다. 네이버와 티스토리 국·영문에 올린 뒤, 글에 남아 있던 자동화 표현을 덜어낸 수정본으로 두 편을 다시 발행했다. 카테고리는 '엔지니어가 보는 경제'로 옮겼고 비로그인 검증까지 마쳤다.","next":null,"due":null,"priority":1,"updated_at":"2026-11-30T20:47:03+09:00","done_at":"2026-11-30"},{"id":"done-humanoid-570","status":"done","category":"content","group":"content","area":"블로그","title":"휴머노이드 vs 배관검사 — 티스토리 /348·/349 + 네이버 발행","summary":"티스토리 국·영문과 네이버 본계정까지 3채널. FAQ 한 줄 수정과 수정본 반영도 마쳤다.","memo":"휴머노이드가 공장에 들어와도 배관 검사는 사람이 하는 이유를 쓴 글이다. 티스토리 국문(/348)·영문(/349)에 올리고, 수정본을 반영해 네이버 본계정에도 4,716자·이미지 4장·태그 10개로 공개 발행했다. FAQ에 섞여 있던 제어문자와 어색한 문장도 정리했다.","next":null,"due":null,"priority":1,"updated_at":"2026-11-30T20:47:03+09:00","done_at":"2026-11-30"},{"id":"done-novel-v4","status":"done","category":"content","group":"content","area":"웹소설","title":"웹소설 1부 바이블 v4 확정 — 『창조주 사칭했더니 안드로이드 7기가 매달린다』","summary":"부제 「원본 없는 인간」. 1~5화 훅과 착각계 5단계, 권별 장면 수술까지 반영.","memo":"클로드로 플롯을 한 번 더 벌리고 제미나이 높음 단계로 다시 다듬어 v4를 만들었다. 확정 제목은 『창조주 사칭했더니 안드로이드 7기가 매달린다』, 부제는 「원본 없는 인간」이다. 초반 5화 훅, 오해가 교리·정치로 커지는 5단계, 권별 수술과 하렘 케미 계단을 넣었고 v3의 설정 7곳은 그대로 지켰다.","next":"1~3화 집필 시작 여부 결정","due":null,"priority":1,"updated_at":"2026-11-30T20:47:03+09:00","done_at":"2026-11-30"},{"id":"done-blog-1129","status":"done","category":"content","area":"블로그","title":"블로그 3편 × 3채널 발행 (AI 데이터센터·크리스마스 케이크·뽑시 2화)","summary":"네이버 3편 + 티스토리 국·영문 6편. 티스토리 /338~/345, 대문은 움직이는 GIF로.","memo":"AI 데이터센터 전력, 크리스마스 케이크, 사춘기 뽑시 2화를 네이버와 티스토리 국·영문으로 냈다. 티스토리는 /338·/339, /342·/343, /344·/345로 들어갔고 대문은 정지 사진 대신 움직이는 GIF로 바꾸는 방향을 잡았다. 뽑시 2화는 '데이비드 일상다반사' 카테고리로 올렸다.","next":null,"due":null,"done_at":"2026-11-29","priority":2,"group":"content"},{"id":"done-clips-upload","status":"done","category":"content","area":"클립","title":"네이버 클립 3편 모바일 업로드","summary":"라벨르·바다횟집·연말정산 3편, 폰 앱에서 업로드 완료(11/28).","memo":"네이버 클립은 모바일 앱에서만 올릴 수 있어 직접 올려야 했던 3편이다. 11/28 사용자가 폰에서 올렸다고 확인했다.","next":null,"due":null,"done_at":"2026-11-28","priority":2,"group":"content"},{"id":"done-hemory","status":"done","category":"content","area":"자동화","title":"Hemory v1.7.0 · 주간 요약 정기 일정 · 맥 잠자기 해제","summary":"복귀 시 마이크 자동 연결까지 개선해 배포. 실기 확인 완료(11/28).","memo":"앱을 나갔다 돌아오거나 다시 켜도 터치 없이 마이크를 다시 잡도록 고쳤고, 단위·통합·E2E 테스트를 통과해 배포했다. 매주 월요일 오전에 지난주 녹음을 요약해 보고서로 보내는 정기 일정을 등록했고, 맥은 화면만 끄고 잠자지 않게 설정했다.","next":null,"due":null,"done_at":"2026-11-27","priority":2,"group":"content"},{"id":"done-ski","status":"done","category":"content","area":"블로그","title":"아이랑 겨울 스키장 4곳 비교 3편 발행","summary":"네이버 1편 + 티스토리 국·영문 2편. 시즌 개장일·가격·별점 실측 반영.","memo":"비발디·휘닉스·모나용평·하이원 4곳을 시즌 개장일과 리프트 가격, 별점으로 비교했다. 가족 사진과 날짜는 모두 빼고 풍경 사진과 모노톤 인포그래픽만 넣어 발행했다.","next":null,"due":null,"done_at":"2026-11-27","priority":2,"group":"content"},{"id":"done-udok","status":"done","category":"content","area":"블로그","title":"유독·구글 AI Pro·유튜브 요금 비교 3편 발행","summary":"티스토리 국·영문 2편 + 네이버 1편. 네이버에 경제 카테고리를 새로 만듦.","memo":"세 서비스의 요금과 혜택을 표로 비교한 글이다. 네이버에는 '엔지니어가 보는 경제' 카테고리를 새로 만들어 올렸고, 티스토리는 국·영문으로 나눠 발행했다.","next":null,"due":null,"done_at":"2026-11-27","priority":2,"group":"content"},{"id":"done-blog-batch","status":"done","category":"content","area":"블로그","title":"밀린 블로그 8편 발행 (라벨르·바다횟집·연말정산)","summary":"티스토리 국·영문 6편 + 네이버 2편. 공개 발행 후 비로그인 검증까지 완료.","memo":"11/25 라벨르 티스토리 국·영문 2편, 11/26 바다횟집과 연말정산을 네이버 2편·티스토리 4편으로 나눠 발행했다. 아고다 제휴 링크와 카테고리·홈주제, 태그 10개까지 넣고 RSS 노출을 확인했다.","next":null,"due":null,"done_at":"2026-11-26","priority":2,"group":"content"},{"id":"done-ppobsi-ep3","status":"done","category":"content","group":"content","area":"블로그","title":"뽑시 3화 3채널 발행 (/350·/351 + 네이버)","summary":"4컷 엄마 토끼 크기 수정과 속마음 반영 뒤 3채널로 올리고, 수정본까지 재발행.","memo":"사춘기 뽑시 3화는 학원 귀가 뒤 마주 안기와 햄토리 인사로 끝나는 이야기다. 4컷에서 엄마 토끼가 너무 작던 것을 고치고 아빠 속마음을 넣은 뒤 네이버와 티스토리 국·영문에 발행했다. 발행 뒤 직접 수정한 본문에 맞춰 다시 올렸다.","next":null,"due":null,"priority":2,"updated_at":"2026-11-30T20:47:03+09:00","done_at":"2026-11-30"},{"id":"blog-magickeyboard","status":"done","category":"content","area":"블로그","title":"5호 아이패드 매직키보드 케이스 실사용기 — 네이버 발행","summary":"11/28 네이버에 발행. 티스토리 국·영문을 올릴지만 남았다.","memo":"한 달 넘게 쓴 실사용 기준으로 원고·사진 3장·비교표를 만들어 네이버 계정에 발행했다. 티스토리 국·영문은 만들지 않아 올릴지 정하면 된다.","next":"티스토리 국·영문 발행 여부 결정","due":null,"done_at":"2026-11-28","priority":3,"group":"content"},{"id":"blog-daiso-advent","status":"done","category":"content","area":"블로그","title":"다이소 어드벤트 캘린더 5종 글 3채널 발행","summary":"팩트체크한 5종을 네이버 + 티스토리 국·영문(/340·/341)으로 발행.","memo":"매장에서 확인한 5종 팩트체크를 살려 네이버와 티스토리 국·영문으로 냈다. 대문은 움직이는 이미지로 넣었다. 6호는 매장 사진이 없어 이번 시즌은 접기로 했다. 340번 글은 발행 때 태그 입력칸이 안 떠 태그가 비어 있다.","next":"340번 태그 보완 여부 결정","due":null,"done_at":"2026-11-29","priority":3,"group":"content"},{"id":"blog-samasti","status":"done","category":"content","area":"블로그","title":"사마스티 테아닌 호지샷 본계정 발행","summary":"마감일(11/28)에 본계정 발행 완료. 사진 15장·태그·공정위 배너 포함.","memo":"협찬 글 마감이 11/28이었다. 사진 15장과 본문, 태그, 공정위 문구 배너까지 넣은 임시저장본을 사용자가 직접 발행했다.","next":null,"due":null,"done_at":"2026-11-28","priority":3,"group":"content"},{"id":"done-sakuramen","status":"done","category":"content","area":"블로그","title":"사쿠라멘 맛집 글 발행","summary":"부계정 13:34 발행. 사진 7장·태그 10·영업시간·웨이팅 정보 반영.","memo":"매장 대기 방식(오픈 전 종이 명단, 이후 태블릿 접수)과 평일·주말 영업시간, 화요일 휴무까지 확인해 본문에 넣고 발행했다. 내돈내산 배지는 영수증 인증 내역이 없어 붙이지 못했다.","next":null,"due":null,"done_at":"2026-11-23","priority":3,"group":"content"},{"id":"done-clips","status":"done","category":"content","area":"클립","title":"네이버 클립 3편 제작·전달","summary":"오목골·감기약·매트 각 20초 영상과 썸네일·업로드 가이드 완성.","memo":"세로 9:16으로 세 편을 만들어 검수용 썸네일과 업로드 문구 가이드까지 함께 전달했다. 네이버 클립은 모바일 앱 전용이라 업로드는 직접 해야 한다.","next":null,"due":null,"done_at":"2026-11-23","priority":3,"group":"content"},{"id":"done-sheraton-tistory","status":"done","category":"content","area":"블로그","title":"쉐라톤 스타벅스 티스토리 국·영문 발행","summary":"/312·/313 발행. 사진 7장씩, 영문은 평점·위치 블록까지 정리.","memo":"송도 쉐라톤 스타벅스 후기를 티스토리에 국·영문으로 냈다. 영문은 평점과 위치 블록 줄바꿈을 고쳐 다시 발행했다.","next":null,"due":null,"done_at":"2026-11-22","priority":3,"group":"content"},{"id":"done-sheraton-naver","status":"done","category":"content","area":"블로그","title":"쉐라톤 스타벅스 부계정 블로그 발행","summary":"사진 7장·본문 2,530자·태그 10으로 발행.","memo":"부계정에 가족여행·나들이 카테고리로 올렸다. 사진 7장, 본문 2,530자, 태그 10개.","next":null,"due":null,"done_at":"2026-11-22","priority":3,"group":"content"},{"id":"done-coldmedicine","status":"done","category":"content","area":"블로그","title":"약국 감기 꿀조합 글 발행","summary":"부계정 발행. 이미지 4장·본문 2,697자·태그 10.","memo":"모노톤 인포그래픽으로 다시 만든 뒤 부계정에 발행했다. 이미지 4장, 본문 2,697자, 태그 10개.","next":null,"due":null,"done_at":"2026-11-22","priority":3,"group":"content"},{"id":"done-aiti-guide","status":"done","category":"content","area":"문서","title":"AI 티 제거 실전 가이드 28쪽 업데이트","summary":"실전 가이드 28쪽을 갱신해 드라이브에 반영 완료.","memo":"「프로젝트 뿌이」 AI 티 제거 실전 가이드를 28쪽 분량으로 다시 정리해 드라이브에 올렸다.","next":null,"due":null,"done_at":"2026-11-22","priority":3,"group":"content"},{"id":"done-hairbrush-save","status":"done","category":"content","area":"블로그","title":"탈모 전자 빗 임시저장 완료","summary":"6,500자·새 대문·도식 2장으로 본계정에 임시저장.","memo":"논문 팩트체크를 마치고 원문 DOI 링크와 자체 도식 2장, 새 대문까지 붙여 본계정에 임시저장했다. 남은 일은 발행이다.","next":null,"due":null,"done_at":"2026-11-22","priority":3,"group":"content"},{"id":"done-omokgol","status":"done","category":"content","area":"블로그","title":"오목골 즉석메밀우동 글 발행","summary":"티스토리 발행 완료. 대문 교체·얼굴 마스킹까지 반영.","memo":"매장 사진을 정리하고 인물 얼굴을 가린 뒤 대문까지 새로 만들어 발행을 마쳤다.","next":null,"due":null,"done_at":"2026-11-21","priority":3,"group":"content"},{"id":"done-inas","status":"done","category":"content","area":"블로그","title":"인천아트쇼 2026 부계정 발행","summary":"22:16 발행. 사진 19장·본문 2,552자·지도 링크.","memo":"임시저장본을 확인한 뒤 부계정에 발행했다. 사진 19장과 본문 2,552자, 지도 링크까지 들어갔다.","next":null,"due":null,"done_at":"2026-11-21","priority":3,"group":"content"},{"id":"done-tistory-4","status":"done","category":"content","area":"블로그","title":"인천아트쇼·오목골 티스토리 4편 발행","summary":"전시·맛집 묶음 4편을 한 번에 발행 완료.","memo":"인천아트쇼와 오목골 소재로 만든 4편을 티스토리에 올렸다. 홈주제는 여행으로 지정.","next":null,"due":null,"done_at":"2026-11-21","priority":3,"group":"content"},{"id":"done-nuclear-qa","status":"done","category":"content","area":"블로그","title":"원자력 QA 1·2편 티스토리 발행","summary":"국·영문 원고 정리 후 2편까지 발행 완료.","memo":"비유 중심으로 다시 쓴 원자력 QA 연재 1편과 2편을 티스토리에 발행했다.","next":null,"due":null,"done_at":"2026-11-20","priority":3,"group":"content"},{"id":"done-tistory-cat","status":"done","category":"content","group":"content","area":"블로그","title":"티스토리 카테고리 정리 (/346·/347·/337)","summary":"346·347은 '엔지니어가 보는 경제', 337은 '주저리주저리'로 옮겼다.","memo":"글 관리 일괄 변경으로 본문·태그·대문을 건드리지 않고 카테고리만 옮겼다. 어제 발행한 호텔 영문 글은 카테고리가 비어 있어 같은 계열 글과 맞췄다.","next":null,"due":null,"priority":3,"updated_at":"2026-11-30T20:47:03+09:00","done_at":"2026-11-30"},{"id":"done-agent-office-v2","status":"done","category":"content","area":"자동화","title":"에이전트 사무실 v2 — Three.js 3D 오피스","summary":"3D 사무실에 동물 직원 8명이 걷고 앉고 뛴다. 상태 파일만 고치면 화면이 바뀐다.","memo":"카드형 2D 화면을 Three.js 3D로 갈아엎었다. 레몬·클로드·제미나이·명화 등 8명이 상태에 따라 책상에 앉거나 결재 대기로 뛰고, 일이 끝나면 소파로 간다. 카메라 회전·줌, 모바일 기본 줌, 결재 대기함과 기획→검토→승인 3단 라인, 규칙 게시판을 유지했고 11/29 밤 커밋 3건으로 배포했다.","next":null,"due":null,"done_at":"2026-11-29","priority":1,"group":"dev"},{"id":"done-hemory-184","status":"done","category":"content","area":"자동화","title":"Hemory v1.8.4 — 복구 날짜·화자 이름·목소리 색인·자동 삭제 폐지","summary":"복구는 녹음한 날짜로, 화자 이름은 한 번 지정하면 다음 녹음부터 자동. 365일 자동 삭제는 없앴다.","memo":"저장 안 된 녹음을 복구하면 오늘이 아니라 녹음한 날짜로 들어가고, 화자 배지에 이름을 넣을 수 있게 했으며, 한 번 이름을 붙인 목소리는 색인돼 다음 새 녹음부터 자동으로 이름이 붙는다. 요청대로 365일 자동 삭제는 없애고 직접 지울 때만 지워지게 바꿨다. node 169건·python 15건·E2E 4케이스가 통과했고 배포본 콘솔 에러는 0이다.","next":"아이폰에서 앱 다시 열기 · 첫 녹음에서 화자 이름 1회 지정","due":null,"done_at":"2026-11-29","priority":1,"group":"dev"},{"id":"done-second-brain","status":"done","category":"content","area":"자동화","title":"세컨 브레인 — 드라이브 자동 동기화·클로바노트 39건·매주 금요일 갱신","summary":"메모·녹음을 지식 그래프로 보여 주는 앱. 오늘 39건 반영, 매일 08:15 자동 수집 가동.","memo":"녹음·클로바노트·메모를 모아 지식 그래프로 보여 주는 웹앱이다. 구글 드라이브 번들과 자동으로 동기화되고, 11/29에 클로바노트 39건을 반영했다. 남은 200건은 11/30부터 매일 08:15에 40건씩 들어가고, 그래프는 매주 금요일 17:00에 갱신된다. 앱 아이콘·PWA 적용과 모바일 시안 개선도 함께 끝냈다.","next":null,"due":null,"done_at":"2026-11-29","priority":1,"group":"dev"},{"id":"done-mac-runner","status":"done","category":"content","area":"자동화","title":"맥 직접 러너 · 크롬 원격 제어 구축","summary":"자체 러너와 크롬 CDP 연결 완료. 로그인 세션 그대로 1줄 명령으로 실행.","memo":"집 맥에 자체 러너를 올려 두고 크롬 원격 제어(CDP)까지 붙였다. 네이버·티스토리 로그인 세션을 그대로 써서 임시저장과 발행 검증이 명령 한 줄로 끝난다.","next":null,"due":null,"done_at":"2026-11-24","priority":1,"group":"dev"},{"id":"dev-hemory-19","status":"done","category":"dev","group":"dev","area":"Hemory","title":"Hemory v1.8.5~v1.9.2 — 성문 색인·화자 과분할·구간 재생","summary":"색인 학습 0건 버그와 회의 화자 84명 과분할을 잡고, 화자 미리듣기 구간 재생까지 고쳤다.","memo":"성문 색인 초기화가 빠져 12시간 동안 학습이 0번 돌던 문제와, 디코딩이 안 되는 파일의 무한 재시도를 먼저 고쳤다. 회의 녹음 화자는 84명에서 핵심 3명+미확인으로 정리했고, 예약 배너 겹침과 실시간 파형, 30분 초과 분할을 넣었다. 아이폰에서 구간 재생이 항상 0초로 돌던 문제는 재생 방식을 바꿔 해결했다.","next":"아이폰에서 화자 ▶ 미리듣기 실기 확인","due":null,"priority":1,"updated_at":"2026-11-30T20:47:03+09:00","done_at":"2026-11-30"},{"id":"dev-agent-office-v31","status":"done","category":"dev","group":"dev","area":"에이전트 사무실","title":"에이전트 사무실 v2.1→v3.1 — 동물 8종·반투명 2층","summary":"동물 8종으로 바꾸고 점프를 없앤 뒤, 1F 운영·2F 기술 2층을 반투명 단일 3D로 마무리.","memo":"사자·얼룩말·기린·호랑이·코뿔소·코끼리·고양이·초록 토끼 8종으로 직원을 바꾸고 점프 대신 손 들기·갸우뚱 대기로 다듬었다. 이어 1F 운영실과 2F 기술실을 한 화면에 올린 2층 구조와 허브 카드·갱신 버튼을 넣고, 마지막으로 반투명 2층 건물 하나로 합쳤다. 전용 앱 아이콘과 홈 화면 설정까지 적용했다.","next":null,"due":null,"priority":2,"updated_at":"2026-11-30T20:47:03+09:00","done_at":"2026-11-30"},{"id":"dev-second-brain-keep","status":"done","category":"dev","group":"dev","area":"세컨 브레인","title":"세컨 브레인 — Google Keep 86건 통합(394건)","summary":"Keep 86건을 더해 394건 번들로 갱신. iOS 헤더·여백도 고쳤다.","memo":"맥 크롬으로 Keep 활성 74건·보관 12건을 모아 86건을 넣고, 빠져 있던 Hemory 55건까지 복구해 총 394건(Hemory 55·클로바노트 243·문서 10·Keep 86)으로 드라이브 번들을 덮어썼다. 아이폰에서 상단이 가려지고 타임라인이 넘치던 레이아웃도 수정했다.","next":null,"due":null,"priority":2,"updated_at":"2026-11-30T20:47:03+09:00","done_at":"2026-11-30"},{"id":"content-hemory-inbox","status":"done","category":"content","area":"자동화","title":"Hemory _inbox 잔여 JSON 2건 정리","summary":"빈 껍데기 전사 JSON 2건을 휴지통으로 옮겼다. 전사 없이 남은 m4a 1건도 따로 격리.","memo":"11/26·11/27 전사 JSON 2건을 휴지통으로 옮기고, 전사가 빠진 채 남아 있던 녹음 1건은 _trash로 격리했다. 같은 작업에서 디코딩이 안 되는 파일이 15초마다 무한 재시도되던 원인도 찾아 고쳤다.","next":null,"due":null,"priority":3,"done_at":"2026-11-30","updated_at":"2026-11-30T20:47:03+09:00","group":"dev"},{"id":"done-trip-audit","status":"done","category":"work","area":"출장","title":"합동보증감사 출장 (11/24~27)","summary":"신한울 3·4현장 3박 일정 마치고 복귀. 결과는 회의 녹음으로 정리.","memo":"11/24 15시 출발해 11/27까지 현장 감사를 돌았다. 결과 회의는 시정조치 3건·개선권고 7건·구두권고 11건으로 정리돼 녹음·전사로 남아 있다.","next":null,"due":null,"done_at":"2026-11-27","priority":1,"group":"work"},{"id":"work-lecture-opening","status":"done","category":"work","group":"work","area":"강의","title":"사내 강의 통합 오프닝 v1→v3 (4분 02초)","summary":"3편을 단일 상영본으로 합치고 엔딩을 '이제 WPS의 이해와 실습 / 강의 시작합니다'로.","memo":"염산·광주도서관·AI시대 3편을 하나로 합쳐 4분 02초 단일 상영본을 만들었다. 차트 장면에 노래를 깔고 WPS 멘트를 넣었으며, 마지막 문구를 '이제 WPS의 이해와 실습 / 강의 시작합니다'로 바꾼 v3를 드라이브에 올렸다. 영상은 1080p, 소리는 48kHz 192kbps다.","next":"차트 구간 가사 캡션 유지 여부 결정","due":null,"priority":1,"updated_at":"2026-11-30T20:47:03+09:00","done_at":"2026-11-30"},{"id":"done-trip-hotel","status":"done","category":"work","area":"출장","title":"울진 출장 숙소 예약 확정","summary":"출장 숙소 3박 예약 확정. 무료취소 기한 지나 예약 확정 상태.","memo":"11/24~27 출장 숙소를 3박으로 예약해 결제까지 마쳤다. 무료취소 기한이 지나 예약 확정 상태다.","next":null,"due":null,"done_at":"2026-11-24","priority":2,"group":"work"},{"id":"done-wps","status":"done","category":"work","area":"강의","title":"WPS 웹앱 6차 · TIG 21장 교안 · 오프닝 영상 2종","summary":"강의 자료 마무리와 드라이브 5폴더 정리까지 완료.","memo":"WPS 실습 웹앱 6차 수정, TIG 배관용접 21장 교안, 오프닝 영상 2종을 마쳤고 강의 자료 드라이브를 5개 폴더로 정리했다.","next":null,"due":null,"done_at":"2026-11-19","priority":3,"group":"work"},{"id":"done-revu","status":"done","category":"review","area":"체험단","title":"레뷰 가입·본인인증·7건 응모","summary":"본인인증 후 7건 응모 완료(서버·마이페이지 확인). 발표는 12/1·12/3·12/4.","memo":"레뷰에 새로 가입해 블로그를 연결하고 휴대폰 본인인증을 마쳤다. 배송형·블로그 1건·무과금만 골라 7건을 응모했고 신청 API 201과 마이페이지 '신청한 캠페인 7'을 확인했다. 고가·릴스 필수 건은 걸러 냈다.","next":"12/1·12/3·12/4 발표 확인","due":null,"done_at":"2026-11-29","priority":2,"group":"life"},{"id":"done-musinsa-53","status":"done","category":"review","area":"체험단","title":"무신사 53건 응모 (38→53)","summary":"하루에 25건 추가. 발표 12/1, 종료 17건·당첨 0.","memo":"오전 10건, 밤 고가 15건을 더해 신청이 38건에서 53건이 됐다. 5만원 초과 15건은 브랜드 대납 조건만 수령·세금 요구 시 즉시 포기 원칙으로 응모했고, SNS 업로드가 필수인 건은 한 건도 넣지 않았다. 테노 3건은 플랫폼이 옵션 변경·취소를 막아 아이보리로 남아 있다.","next":"12/1 발표 확인","due":null,"done_at":"2026-11-29","priority":2,"group":"life"},{"id":"done-agoda","status":"done","category":"life","area":"수익화","title":"아고다 글로벌 제휴 승인 · 숙소 글 링크 삽입","summary":"제휴 최종 승인. 라벨르 원고 4편과 기존 숙소 글 티스토리 2편에 링크 반영.","memo":"제휴가 최종 승인돼 추적 링크를 만들고 11개 링크의 착지까지 확인했다. 라벨르 원고 4편과 아늑 료칸 티스토리 2편에 링크를 넣었고, 네이버 2편은 본계정 로그인이 필요해 남아 있다.","next":null,"due":null,"done_at":"2026-11-25","priority":2,"group":"life"},{"id":"done-survey8","status":"done","category":"review","area":"설문","title":"공공기관 설문 8건 제출","summary":"교육부·지자체·공공기관 소식지 설문을 한 번에 제출.","memo":"정기 탐색 일정에서 찾은 설문 8건을 증빙 스크린샷과 함께 제출했다. 마감이 임박했거나 구글 로그인이 필요한 2건은 링크만 남겨 두었다.","next":null,"due":null,"done_at":"2026-11-27","priority":3,"group":"life"},{"id":"done-dyson-cancel","status":"done","category":"review","area":"체험단","title":"리뷰노트 다이슨 응모 취소","summary":"고단가·제세공과금 조건 확인 후 패널티 없이 취소.","memo":"응모 후 상세 조건을 보니 추첨형에 제세공과금 본인 부담·릴스 촬영 조건이 붙어 있어 바로 취소했다. 대기 건수는 그대로 유지됐다.","next":null,"due":null,"done_at":"2026-11-24","priority":3,"group":"life"},{"id":"done-coupang-17658","status":"done","category":"review","area":"쿠팡","title":"쿠팡 리뷰 5건 등록 · 누적 17,658점","summary":"샴푸·바디오일·바나나·딸기·덴티스테 등록. 작성 61건.","memo":"샴푸와 바디오일은 포토리뷰, 바나나와 딸기는 텍스트 리뷰, 덴티스테는 포토리뷰로 등록했다. 점수는 15,729점에서 17,658점이 되었다.","next":null,"due":null,"done_at":"2026-11-23","priority":3,"group":"life"},{"id":"done-coupang-reviews","status":"done","category":"review","area":"쿠팡","title":"모토스탠스 T501 · 리안 거치대 리뷰 완료","summary":"쿠팡 리뷰 2건 등록. 누적 15,318점.","memo":"두 제품의 포토리뷰를 등록했고 리뷰 점수가 누적 15,318점이 되었다.","next":null,"due":null,"done_at":"2026-11-21","priority":3,"group":"life"},{"id":"done-campaigns","status":"done","category":"review","area":"체험단","title":"무신사 8건 · 리뷰노트 6건 · 설문 4건 완료","summary":"체험단 리뷰와 공공기관 설문까지 마감.","memo":"무신사 8건, 리뷰노트 6건, 공공기관 설문 4건을 모두 마감했다.","next":null,"due":null,"done_at":"2026-11-21","priority":3,"group":"life"},{"id":"work-ksa-expert","status":"dismissed","category":"work","area":"자격·공모","title":"한국기술사회 EXPERT 신규과제 공모","summary":"마감(11/27 18:00) 경과. 접수 기록이 확인되지 않아 추적을 닫음.","memo":"1차 제출이 11/26, 최종이 11/27 18:00이었고 기관 승인까지 필요했다. 마감 뒤 접수·승인 기록이 확인되지 않아 추적을 닫았다. 실제로 제출했다면 다시 열어 상태를 바꾸면 된다.","next":null,"due":"2026-11-27","priority":1,"group":"work"},{"id":"work-forensic-course","status":"dismissed","category":"work","area":"자격·교육","title":"건설기술포렌식 기본과정 신청","summary":"마감(11/27) 경과. 접수 기록이 확인되지 않아 추적을 닫음.","memo":"11/27 마감·선착순 50명이었던 과정이다. 마감 뒤 신청 기록이 확인되지 않아 추적을 닫았다. 2027년 1분기 전문가과정이 예정돼 있어 그때 다시 볼 수 있다.","next":null,"due":"2026-11-27","priority":1,"group":"work"},{"id":"work-ksa-ai-cpd","status":"dismissed","category":"work","area":"자격·교육","title":"한국기술사회 AI 생활화 교육 2기","summary":"11/28~29 과정이 끝났고 수강 여부는 확인되지 않아 추적을 닫음.","memo":"기술사 CPD용 AI 활용 실습 과정으로 11/28~29 오후 4시간씩 진행됐다. 수강신청 여부가 끝내 확인되지 않은 채 기간이 지나 추적을 닫았다. 실제로 수강했다면 CPD 실적에 반영됐는지만 확인하면 된다.","next":null,"due":"2026-11-28","priority":1,"group":"work"},{"id":"review-kakao-trial","status":"dismissed","category":"review","area":"체험단","title":"카카오 선물하기 체험단 — 이번 시즌 중단","summary":"로그인 세션이 풀려 QR 재로그인이 필요했고, 이번 시즌은 중단(보류)으로 정리.","memo":"카카오 선물하기 체험단은 PC 접속이 막혀 모바일로 우회했지만 로그인 세션(_kau)이 풀려 11/27 발표 4건 확인과 후보 12건 응모가 끝나지 않았다. QR을 다시 띄워도 스캔이 이뤄지지 않아 이번 시즌은 중단으로 정리했다. 다시 하려면 폰에서 QR 스캔 한 번이면 되고, 그때 후보 목록부터 다시 확인한다.","next":null,"due":null,"priority":1,"group":"life"}],"history":[{"at":"2026-11-30T20:47:03+09:00","version":6,"label":"11/30 저녁 · 업무 종류별 재묶음 + 기록 기능","note":"대시보드를 업무 종류 4묶음으로 다시 세우고, 업데이트 기록을 남기기 시작했다.","entries":[{"group":"content","kind":"done","title":"AI 도구 3종 비교 글 3채널 발행","detail":"네이버·티스토리 /346·/347. 수정본 반영 재발행, '엔지니어가 보는 경제'로 이동."},{"group":"content","kind":"done","title":"휴머노이드 vs 배관검사 3채널 발행","detail":"티스토리 /348·/349 + 네이버 본계정. FAQ 한 줄 수정."},{"group":"content","kind":"done","title":"뽑시 3화 3채널 발행","detail":"네이버·티스토리 /350·/351. 4컷 수정과 수정본 재발행까지."},{"group":"content","kind":"done","title":"티스토리 카테고리 정리","detail":"/346·/347 → 엔지니어가 보는 경제, /337 → 주저리주저리."},{"group":"content","kind":"done","title":"웹소설 1부 바이블 v4 확정","detail":"『창조주 사칭했더니 안드로이드 7기가 매달린다』 / 부제 「원본 없는 인간」."},{"group":"dev","kind":"done","title":"Hemory v1.8.5~v1.9.2","detail":"성문 색인 버그·화자 과분할·실시간 파형·구간 재생. 11/23~29 주간 보고서 전달."},{"group":"dev","kind":"done","title":"에이전트 사무실 v2.1→v3.1","detail":"동물 8종·점프 제거 → 1F 운영·2F 기술 → 반투명 2층. 전용 아이콘."},{"group":"dev","kind":"done","title":"세컨 브레인 Keep 86건 통합(394건)","detail":"번들 394건 검증, iOS 헤더·여백 수정."},{"group":"dev","kind":"progress","title":"클로바노트 40건 추가 수집","detail":"누적 81/242. 남은 160건은 12/4까지 매일 08:15."},{"group":"dev","kind":"action","title":"화자 표본 보강 필요","detail":"자동 매칭이 안 되는 화자 3명의 10초 이상 발화 지정 대기."},{"group":"work","kind":"done","title":"강의 통합 오프닝 v3","detail":"4분 02초 단일 상영본. 엔딩 '이제 WPS의 이해와 실습 / 강의 시작합니다'."},{"group":"work","kind":"action","title":"오프닝 차트 구간 가사 캡션 결정","detail":"3:29 '♪ 꿈꾸던 어른이 되었나요?' 유지·삭제 결정 대기."},{"group":"work","kind":"action","title":"12/1 품질환경섹션 송년회","detail":"내일 저녁 일정. 시간·장소 확인 필요."},{"group":"life","kind":"done","title":"리뷰노트 8건 응모","detail":"무과금 배송형 6건 + 방한화(여성 250) + 스키장갑(남성 L/XL)."},{"group":"life","kind":"progress","title":"쿠팡 포토리뷰 4건 등록","detail":"염색약·샐러드·영양제·빵. 사진·코멘트 반영 중."},{"group":"content","kind":"progress","title":"네이버 발행 글 서식 다듬기","detail":"휴머노이드 글 소제목·굵기 정리 중."},{"group":"life","kind":"action","title":"SKT 11월 VIP PICK","detail":"오늘 23:59 마감. 받은 뒤 취소 불가."},{"group":"work","kind":"action","title":"CQI Council 투표","detail":"12/1 02:00 KST 마감. 아직 미확인."}]},{"at":"2026-11-30T07:30:00+09:00","version":5,"label":"11/30 아침 브리핑 동기화","note":"아침 브리핑과 함께 전날 완료분과 신규 액션을 반영했다.","entries":[{"group":"dev","kind":"done","title":"3D 사무실 v2 · Hemory v1.8.4","detail":"전날 밤 완료분을 반영."},{"group":"life","kind":"action","title":"SKT VIP PICK·CQI 투표","detail":"당일 마감 두 건을 액션 필요로 올림."},{"group":"content","kind":"action","title":"AI 도구 3종 비교 글 발행 승인","detail":"발행 지시 대기로 등록."}]},{"at":"2026-11-28T09:33:00+09:00","version":4,"label":"11/28 현황 반영 (v4)","note":"완료 27 · 하는 중 4 · 액션 필요 18 · 필요 없음 2.","entries":[{"group":"content","kind":"update","title":"밀린 글·클립 정리 반영","detail":"완료 항목을 날짜별로 다시 배치."},{"group":"work","kind":"update","title":"마감 지난 공모·교육 3건 정리","detail":"필요 없음으로 닫음."}]},{"at":"2026-11-24T08:38:00+09:00","version":3,"label":"11/24 현황 반영 (v3)","note":"완료 18 · 하는 중 8 · 액션 필요 12.","entries":[{"group":"life","kind":"update","title":"화이트·모노톤 UI 개편","detail":"상태 탭·카테고리 칩·정렬·바텀시트 적용."}]}]}</script>
+<script>
+(function(){
+  "use strict";
+
+  var STATUS = {
+    action:  {label:"액션 필요", pill:"액션 필요", hint:"직접 결정·발행·전달이 필요한 일"},
+    progress:{label:"하는 중",   pill:"하는 중",   hint:"응답·승인·예약일을 기다리는 일"},
+    done:    {label:"완료",      pill:"완료",      hint:"최근 완료한 주요 성과"},
+    dismissed:{label:"필요 없음", pill:"필요 없음", hint:"내가 필요 없다고 표시한 일 · 되돌리기 가능"}
+  };
+  var ORDER = ["action","progress","done","dismissed"];
+  var GROUPS = [
+    {key:"content", label:"블로그·콘텐츠", full:"블로그·콘텐츠·웹소설"},
+    {key:"dev",     label:"개발·앱",      full:"개발·앱"},
+    {key:"work",    label:"회사·강의",    full:"회사·강의·자격증"},
+    {key:"life",    label:"체험단·리뷰",  full:"체험단·리뷰·생활"}
+  ];
+  var SORTS = [
+    {key:"due",      label:"마감 임박순"},
+    {key:"priority", label:"우선순위순"},
+    {key:"title",    label:"이름순"}
+  ];
+  var GROUP_LABEL = GROUPS.reduce(function(m,g){ m[g.key]=g.full; return m; }, {});
+  var CAT_LABEL = {all:"전체", content:"블로그·콘텐츠", review:"체험단·리뷰", life:"생활"};
+  GROUPS.forEach(function(g){ CAT_LABEL[g.key] = g.full; });
+  var KIND = {done:"완료", progress:"진행", action:"액션", added:"추가", updated:"변경", update:"변경", dismissed:"정리"};
+
+  var state = {status:"all", cat:"all", q:"", sort:"due", openId:null, view:[]};
+  var DATA = {meta:{}, items:[]};
+  var RAW = [];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var listEl = $("list"), segEl = $("seg"), chipsEl = $("chips"),
+      qEl = $("q"), searchWrap = $("search-wrap"),
+      sheet = $("sheet"), scrim = $("scrim");
+
+  /* ---------- utils ---------- */
+  function pad(n){ return (n<10?"0":"")+n; }
+  function parseDay(s){
+    if(!s) return null;
+    var p = String(s).slice(0,10).split("-");
+    return new Date(+p[0], (+p[1])-1, +p[2]);
+  }
+  function startOfToday(){
+    var d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  function dayDiff(dueStr){
+    var d = parseDay(dueStr);
+    if(!d) return null;
+    return Math.round((d - startOfToday())/86400000);
+  }
+  function fmtMD(s){
+    var d = parseDay(s);
+    if(!d) return "";
+    return (d.getMonth()+1) + "/" + pad(d.getDate());
+  }
+  function fmtFull(s){
+    var d = parseDay(s);
+    if(!d) return "—";
+    var w = ["일","월","화","수","목","금","토"][d.getDay()];
+    return (d.getMonth()+1) + "월 " + d.getDate() + "일 (" + w + ")";
+  }
+  function dueInfo(item){
+    if(item.status === "done"){
+      if(!item.done_at) return null;
+      return {text: fmtMD(item.done_at) + " 완료", cls:"done"};
+    }
+    var n = dayDiff(item.due);
+    if(n === null) return null;
+    if(n < 0)  return {text: Math.abs(n) + "일 지남", cls:"urgent"};
+    if(n === 0) return {text:"오늘 마감", cls:"urgent"};
+    if(n === 1) return {text:"내일 마감", cls:"urgent"};
+    if(n <= 10) return {text:"D-" + n, cls:"soon"};
+    return {text: fmtMD(item.due), cls:""};
+  }
+  function dueSort(item){
+    var n = dayDiff(item.due);
+    return n === null ? 9999 : n;
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function norm(s){ return String(s||"").toLowerCase().replace(/\s+/g," ").trim(); }
+
+  /* ---------- theme ---------- */
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-theme", t);
+    try{ localStorage.setItem("wd-theme", t); }catch(e){}
+    var m = document.querySelector('meta[name="theme-color"]');
+    if(m) m.setAttribute("content", t === "dark" ? "#0B0C0E" : "#FFFFFF");
+  }
+  (function initTheme(){
+    var t = "light";
+    try{
+      var saved = localStorage.getItem("wd-theme");
+      if(saved) t = saved;
+      else if(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) t = "dark";
+    }catch(e){}
+    applyTheme(t);
+  })();
+  $("theme-btn").addEventListener("click", function(){
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  /* ---------- today label ---------- */
+  (function(){
+    var d = new Date(), w = ["일","월","화","수","목","금","토"][d.getDay()];
+    $("date-label").textContent = d.getFullYear() + "년 " + (d.getMonth()+1) + "월 " + d.getDate() + "일 (" + w + ")";
+  })();
+
+  /* ---------- data load ---------- */
+  function setLive(kind, text){
+    var pill = $("live-pill");
+    pill.classList.toggle("offline", kind === "offline");
+    $("live-text").textContent = text;
+  }
+  function ageText(iso){
+    if(!iso) return "업데이트 시각 없음";
+    var t = new Date(iso).getTime();
+    if(isNaN(t)) return "업데이트 시각 확인 불가";
+    var diff = Math.max(0, Date.now() - t);
+    var m = Math.floor(diff/60000);
+    if(m < 1) return "방금";
+    if(m < 60) return m + "분 전";
+    var h = Math.floor(m/60);
+    if(h < 24) return h + "시간 전";
+    var d = Math.floor(h/24);
+    if(d < 8) return d + "일 전";
+    return "오래된 데이터";
+  }
+  function readFallback(){
+    try{ return JSON.parse($("fallback-data").textContent); }catch(e){ return {meta:{}, items:[]}; }
+  }
+  function applyData(obj, offline){
+    DATA = obj && obj.items ? obj : {meta:{}, items:[]};
+    RAW = DATA.items.map(function(it, i){
+      return Object.assign({id:"item-" + i}, it);
+    });
+    pruneOV();
+    materialize();
+    var meta = DATA.meta || {};
+    $("upd-label").textContent = meta.updated_label || fmtMD(meta.updated_at) || "—";
+    $("upd-age").textContent = ageText(meta.updated_at);
+    $("ver-label").textContent = meta.version ? ("v" + meta.version) : "";
+    setLive(offline ? "offline" : "on", offline ? "오프라인 데이터" : "최신 데이터 연결됨");
+    histBadge();
+    renderAll();
+  }
+  function load(manual){
+    var btn = $("refresh-btn");
+    if(manual) btn.classList.add("spin");
+    var done = function(){
+      if(manual) setTimeout(function(){ btn.classList.remove("spin"); }, 450);
+    };
+    fetch("./tasks.json?t=" + Date.now(), {cache:"no-store"})
+      .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(j){ applyData(j, false); done(); })
+      .catch(function(){
+        if(!DATA.items.length){
+          applyData(readFallback(), true);
+        }else{
+          setLive("offline", "연결 실패 · 마지막 데이터");
+          $("upd-age").textContent = "새로고침 실패";
+        }
+        done();
+      });
+  }
+
+  /* ---------- filters ---------- */
+  function counts(){
+    var c = {action:0, progress:0, done:0, dismissed:0};
+    DATA.items.forEach(function(it){ if(c[it.status] !== undefined) c[it.status]++; });
+    return c;
+  }
+  function visibleItems(){
+    var q = norm(state.q);
+    return DATA.items.filter(function(it){
+      if(state.status !== "all" && it.status !== state.status) return false;
+      if(state.cat !== "all" && groupOf(it) !== state.cat) return false;
+      if(q){
+        var hay = norm([it.title, it.summary, it.memo, it.next, it.area, GROUP_LABEL[groupOf(it)]].join(" "));
+        if(hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+  function groupOf(it){
+    if(it.group && GROUP_LABEL[it.group]) return it.group;
+    if(it.category === "work") return "work";
+    if(it.category === "review" || it.category === "life") return "life";
+    return "content";
+  }
+  function sortGroup(items, status){
+    return items.slice().sort(function(a,b){
+      if(state.sort === "title"){
+        return String(a.title||"").localeCompare(String(b.title||""), "ko");
+      }
+      if(status === "done" || status === "dismissed"){
+        var ka = String((status === "done" ? a.done_at : (a._override && a._override.at)) || "");
+        var kb = String((status === "done" ? b.done_at : (b._override && b._override.at)) || "");
+        return kb.localeCompare(ka);
+      }
+      if(state.sort === "priority"){
+        var pa = a.priority || 9, pb = b.priority || 9;
+        if(pa !== pb) return pa - pb;
+      }
+      var da = dueSort(a), db = dueSort(b);
+      if(da !== db) return da - db;
+      return (a.priority || 9) - (b.priority || 9);
+    });
+  }
+
+  /* ---------- render ---------- */
+  function renderStats(){
+    var c = counts();
+    ["action","progress","done"].forEach(function(k){
+      var el = document.querySelector('[data-n="' + k + '"]');
+      if(el) el.innerHTML = c[k] + "<span>건</span>";
+    });
+    document.querySelectorAll(".stat").forEach(function(b){
+      b.setAttribute("aria-pressed", String(state.status === b.dataset.status));
+    });
+  }
+  function renderSeg(){
+    var c = counts();
+    var tabs = [{key:"all", label:"전체", n: DATA.items.length}].concat(
+      ORDER.map(function(k){ return {key:k, label:STATUS[k].label, n:c[k]}; })
+    );
+    segEl.innerHTML = tabs.map(function(t){
+      return '<button type="button" data-status="' + t.key + '" aria-pressed="' + (state.status===t.key) + '">'
+        + esc(t.label) + '<span class="n">' + t.n + '</span></button>';
+    }).join("");
+  }
+  function renderChips(){
+    var all = DATA.items;
+    var h = '<button class="chip" type="button" data-cat="all" aria-pressed="' + (state.cat === "all") + '">전체</button>';
+    h += GROUPS.map(function(g){
+      var n = all.filter(function(it){ return groupOf(it) === g.key; }).length;
+      return '<button class="chip" type="button" data-cat="' + g.key + '" aria-pressed="' + (state.cat === g.key) + '">'
+        + esc(g.label) + '<span class="cn">' + n + '</span></button>';
+    }).join("");
+    chipsEl.innerHTML = h;
+  }
+  function renderSort(){
+    var menu = $("sort-menu");
+    menu.innerHTML = SORTS.map(function(s){
+      return '<button type="button" role="menuitemradio" data-sort="' + s.key + '" aria-checked="' + (state.sort===s.key) + '">'
+        + esc(s.label) + '<span class="tick">✓</span></button>';
+    }).join("");
+    var cur = SORTS.filter(function(s){ return s.key === state.sort; })[0] || SORTS[0];
+    $("sort-label").textContent = cur.label;
+  }
+  function renderCount(){
+    var n = state.view.length, all = DATA.items.length;
+    var filtered = state.q || state.cat !== "all" || state.status !== "all";
+    $("count-label").innerHTML = filtered
+      ? '<b>' + n + '</b>건 · 전체 ' + all + '건'
+      : '총 <b>' + all + '</b>건';
+  }
+  function cardHTML(it){
+    var di = (it.status === "done" || it.status === "dismissed") ? null : dueInfo(it);
+    var dueHTML = di ? '<span class="due ' + di.cls + '">' + esc(di.text) + '</span>' : "";
+    var nextHTML = it.next
+      ? '<div class="c-next"><span class="arw">→</span><span class="t">' + esc(it.next) + '</span></div>'
+      : "";
+    var mineHTML = it._override ? '<span class="badge mine">내 체크</span>' : "";
+    var stHTML = (state.status === "all")
+      ? '<span class="s-chip ' + it.status + '">' + esc(STATUS[it.status].pill) + '</span>' : "";
+    var acts = "";
+    if(it.status === "action" || it.status === "progress"){
+      acts = '<div class="c-acts">'
+        + '<button class="qa ok" type="button" data-act="done" data-id="' + esc(it.id) + '">✅ 완료</button>'
+        + '<button class="qa no" type="button" data-act="dismiss" data-id="' + esc(it.id) + '">🚫 필요 없음</button>'
+        + '</div>';
+    }else if(it._override){
+      acts = '<div class="c-acts">'
+        + '<button class="qa undo" type="button" data-act="undo" data-id="' + esc(it.id) + '">↩️ 되돌리기</button>'
+        + '</div>';
+    }
+    return '<div class="card" role="button" tabindex="0" data-id="' + esc(it.id) + '">'
+      + '<div class="c-top">'
+      +   stHTML
+      +   '<span class="badge" data-cat="' + esc(groupOf(it)) + '">' + esc(it.area || GROUP_LABEL[groupOf(it)]) + '</span>'
+      +   mineHTML
+      +   dueHTML
+      + '</div>'
+      + '<h3>' + esc(it.title) + '</h3>'
+      + '<p class="c-sum">' + esc(it.summary || "") + '</p>'
+      + nextHTML
+      + acts
+      + '</div>';
+  }
+  function groupCounts(items){
+    var c = {action:0, progress:0, done:0, dismissed:0};
+    items.forEach(function(it){ if(c[it.status] !== undefined) c[it.status]++; });
+    return c;
+  }
+  function datedCards(sub){
+    var buckets = [];
+    sub.forEach(function(it){
+      var day = it.done_at || ((it._override && it._override.at) || "").slice(0,10) || "";
+      var last = buckets[buckets.length-1];
+      if(last && last.k === day) last.items.push(it);
+      else buckets.push({k:day, items:[it]});
+    });
+    return buckets.map(function(b){
+      return '<div class="date-hd">' + esc(b.k ? fmtFull(b.k) : "날짜 미상") + '<span class="dc">' + b.items.length + '건</span></div>'
+        + b.items.map(cardHTML).join("");
+    }).join("");
+  }
+  function cardsFor(items, status){
+    if(status !== "all") return sortGroup(items, status).map(cardHTML).join("");
+    var out = "";
+    ORDER.forEach(function(k){
+      var sub = sortGroup(items.filter(function(it){ return it.status === k; }), k);
+      if(!sub.length) return;
+      out += (k === "done" || k === "dismissed") ? datedCards(sub) : sub.map(cardHTML).join("");
+    });
+    return out;
+  }
+  function renderList(){
+    var items = visibleItems();
+    var html = "";
+    GROUPS.forEach(function(g){
+      var gi = items.filter(function(it){ return groupOf(it) === g.key; });
+      if(!gi.length) return;
+      var c = groupCounts(gi);
+      var hint = state.status === "all"
+        ? [c.action ? "액션 " + c.action : "", c.progress ? "진행 " + c.progress : "", c.done ? "완료 " + c.done : ""].filter(Boolean).join(" · ")
+        : STATUS[state.status].label;
+      html += '<section class="group grp ' + (state.status === "all" ? "mixed" : state.status) + '">'
+        + '<div class="g-hd"><span class="g-dot" aria-hidden="true"></span><h2>' + esc(g.full) + '</h2>'
+        +   '<span class="gc">' + gi.length + '</span>'
+        +   '<span class="gh-hint">' + esc(hint) + '</span></div>'
+        + '<div class="cards">' + cardsFor(gi, state.status) + '</div>'
+        + '</section>';
+    });
+    if(!html){
+      html = '<div class="empty"><b>해당하는 항목이 없습니다</b>'
+        + '검색어나 필터를 바꿔 보세요.'
+        + (state.q || state.cat !== "all" || state.status !== "all" ? ' <button type="button" id="reset-filters">필터 초기화</button>' : '')
+        + '</div>';
+    }
+    listEl.innerHTML = html;
+    state.view = items;
+    renderCount();
+  }
+  function renderAll(){
+    renderStats(); renderSeg(); renderChips(); renderSort(); renderList(); renderCheckbar();
+  }
+  function setStatus(k){
+    state.status = k;
+    renderStats(); renderSeg(); renderList();
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  function setCat(k){
+    state.cat = k;
+    renderChips(); renderList();
+  }
+  function setSort(k){
+    state.sort = k;
+    renderSort(); renderList();
+    closeSortMenu();
+  }
+
+  /* ---------- sort menu ---------- */
+  function openSortMenu(){
+    $("sort-menu").classList.add("on");
+    $("sort-btn").setAttribute("aria-expanded","true");
+  }
+  function closeSortMenu(){
+    $("sort-menu").classList.remove("on");
+    $("sort-btn").setAttribute("aria-expanded","false");
+  }
+  $("sort-btn").addEventListener("click", function(e){
+    e.stopPropagation();
+    if($("sort-menu").classList.contains("on")) closeSortMenu(); else openSortMenu();
+  });
+  $("sort-menu").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-sort]");
+    if(b) setSort(b.dataset.sort);
+  });
+  document.addEventListener("click", function(e){
+    if(!e.target.closest(".sortwrap")) closeSortMenu();
+  });
+
+  /* ---------- 사용자 체크 (완료 · 필요 없음) ---------- */
+  var OV_KEY = "work_dashboard_overrides_v1";
+  var LOG_KEY = "work_dashboard_mychanges_v1";
+  var OV = {v:1, items:{}};
+  var lastAction = null;
+  var toastTimer = null;
+
+  function loadOV(){
+    try{
+      var raw = localStorage.getItem(OV_KEY);
+      if(!raw) return;
+      var p = JSON.parse(raw);
+      if(p && p.items && typeof p.items === "object") OV = {v:1, items:p.items};
+    }catch(e){}
+  }
+  function saveOV(){
+    try{ localStorage.setItem(OV_KEY, JSON.stringify(OV)); }catch(e){}
+  }
+  function todayStr(){
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function isoNow(){
+    var d = new Date(), off = -d.getTimezoneOffset(), a = Math.abs(off);
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate())
+      + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds())
+      + (off >= 0 ? "+" : "-") + pad(Math.floor(a/60)) + ":" + pad(a%60);
+  }
+  function rawItem(id){
+    for(var i=0;i<RAW.length;i++){ if(RAW[i].id === id) return RAW[i]; }
+    return null;
+  }
+  function ovLabel(st){
+    if(st === "done") return "완료";
+    if(st === "dismissed") return "필요 없음";
+    return st || "";
+  }
+  /* 화면에서 바꿈 기록 — 브라우저에 남기고 '내 기록'으로 보여 준다 */
+  function loadMine(){
+    try{
+      var a = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      return Array.isArray(a) ? a : [];
+    }catch(e){ return []; }
+  }
+  function saveMine(arr){
+    try{ localStorage.setItem(LOG_KEY, JSON.stringify(arr.slice(0, 300))); }catch(e){}
+  }
+  function logMine(rec){
+    var a = loadMine();
+    a.unshift(rec);
+    saveMine(a);
+  }
+  function fmtStamp(iso){
+    if(!iso) return "";
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return String(iso).slice(0, 16).replace("T", " ");
+    return (d.getMonth()+1) + "/" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  /* 서버가 내 체크를 이미 반영했을 때만 정리한다. 서버 갱신 시각만으로는 지우지 않는다. */
+  function pruneOV(){
+    var changed = false;
+    Object.keys(OV.items).forEach(function(id){
+      var o = OV.items[id] || {};
+      var it = rawItem(id);
+      var why = null;
+      if(!it) why = "목록에서 마감 정리";
+      else if(it.status === o.status) why = "서버에 반영됨";
+      else if(o.base && it.status !== o.base) why = "서버에서 상태가 바뀜";
+      if(why){
+        delete OV.items[id];
+        changed = true;
+        logMine({at: isoNow(), id: id, title: o.title || (it && it.title) || id,
+                 group: (it ? groupOf(it) : "content"), from: o.base || "", to: o.status, note: why});
+      }
+    });
+    if(changed) saveOV();
+  }
+  function materialize(){
+    DATA.items = RAW.map(function(src){
+      var it = {};
+      for(var k in src) if(Object.prototype.hasOwnProperty.call(src,k)) it[k] = src[k];
+      it._base = src.status;
+      var o = OV.items[it.id];
+      if(o && o.status && o.status !== src.status){
+        it.status = o.status;
+        it._override = o;
+        if(o.status === "done") it.done_at = o.at ? String(o.at).slice(0,10) : todayStr();
+      }
+      return it;
+    });
+  }
+  function applyOverride(id, act){
+    var it = rawItem(id);
+    if(!it) return;
+    lastAction = {id:id, prev: OV.items[id] ? JSON.parse(JSON.stringify(OV.items[id])) : null};
+    if(act === "undo"){
+      var prev = OV.items[id];
+      delete OV.items[id];
+      if(prev) logMine({at: isoNow(), id: id, title: it.title, group: groupOf(it),
+                        from: prev.status, to: it.status, note: "화면에서 되돌리기"});
+    }else{
+      var st = act === "done" ? "done" : "dismissed";
+      OV.items[id] = {status: st, at: isoNow(), base: it.status, title: it.title};
+      logMine({at: isoNow(), id: id, title: it.title, group: groupOf(it),
+               from: it.status, to: st, note: "화면에서 변경"});
+    }
+    saveOV(); materialize(); renderAll();
+    if(act === "undo"){
+      showToast("원래 상태로 되돌렸습니다", null);
+    }else{
+      showToast(act === "done" ? "완료로 옮겼습니다 · 기록에 남겼어요" : "필요 없음으로 정리했습니다 · 기록에 남겼어요", undoLast);
+    }
+  }
+  function undoLast(){
+    if(!lastAction) return;
+    var it = rawItem(lastAction.id);
+    if(lastAction.prev) OV.items[lastAction.id] = lastAction.prev;
+    else delete OV.items[lastAction.id];
+    if(it) logMine({at: isoNow(), id: lastAction.id, title: it.title, group: groupOf(it),
+                    from: it.status, to: (lastAction.prev && lastAction.prev.status) || it.status, note: "되돌리기"});
+    saveOV(); materialize(); renderAll();
+    showToast("되돌렸습니다", null);
+  }
+  function renderCheckbar(){
+    var bar = $("checkbar");
+    var ids = Object.keys(OV.items).filter(function(id){ return !!rawItem(id); });
+    if(!ids.length){ bar.hidden = true; $("cb-list").innerHTML = ""; $("cb-n").textContent = "0"; return; }
+    bar.hidden = false;
+    $("cb-n").textContent = ids.length;
+    $("cb-list").innerHTML = ids.map(function(id){
+      var o = OV.items[id];
+      return '<span class="cb-i">' + esc(rawItem(id).title) + ' <b>' + esc(ovLabel(o.status)) + '</b>'
+        + (o.at ? '<i class="t">' + esc(fmtStamp(o.at)) + '</i>' : '') + '</span>';
+    }).join('<span class="cb-sep">·</span>');
+  }
+  function checkText(){
+    return Object.keys(OV.items).filter(function(id){ return !!rawItem(id); }).map(function(id){
+      return "[대시보드 체크] - " + rawItem(id).title + ": " + ovLabel(OV.items[id].status) + " (" + id + ")";
+    }).join("\n");
+  }
+  function copyText(txt, btn, doneLabel){
+    var ok = function(){
+      if(!btn) return;
+      var old = btn.textContent;
+      btn.textContent = doneLabel || "복사됨 ✓";
+      btn.classList.add("done");
+      setTimeout(function(){ btn.textContent = old; btn.classList.remove("done"); }, 1600);
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(ok, function(){});
+    }else{
+      var ta = document.createElement("textarea");
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); ok(); }catch(e){}
+      document.body.removeChild(ta);
+    }
+  }
+  function showToast(msg, undoFn){
+    var t = $("toast");
+    $("toast-msg").textContent = msg;
+    $("toast-undo").style.display = undoFn ? "" : "none";
+    t._undo = undoFn || null;
+    t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("on"); }, undoFn ? 5200 : 3200);
+  }
+  $("toast-undo").addEventListener("click", function(){
+    var t = $("toast");
+    t.classList.remove("on");
+    clearTimeout(toastTimer);
+    if(t._undo) t._undo();
+  });
+  $("cb-copy").addEventListener("click", function(){
+    var txt = checkText();
+    if(!txt) return;
+    copyText(txt, this, "복사됨 ✓");
+  });
+  $("sh-acts").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-act]");
+    if(!b) return;
+    var id = b.dataset.id, act = b.dataset.act;
+    closeSheet();
+    applyOverride(id, act);
+  });
+  loadOV();
+
+  /* ---------- events ---------- */
+  segEl.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-status]");
+    if(b) setStatus(b.dataset.status);
+  });
+  chipsEl.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-cat]");
+    if(b) setCat(b.dataset.cat);
+  });
+  document.querySelectorAll(".stat").forEach(function(b){
+    b.addEventListener("click", function(){
+      setStatus(state.status === b.dataset.status ? "all" : b.dataset.status);
+    });
+  });
+  qEl.addEventListener("input", function(){
+    state.q = qEl.value;
+    searchWrap.classList.toggle("has-value", !!qEl.value);
+    renderList();
+  });
+  $("q-clear").addEventListener("click", function(){
+    qEl.value = ""; state.q = "";
+    searchWrap.classList.remove("has-value");
+    qEl.focus(); renderList();
+  });
+  listEl.addEventListener("click", function(e){
+    if(e.target.id === "reset-filters"){
+      state = Object.assign({}, state, {status:"all", cat:"all", q:""});
+      qEl.value = ""; searchWrap.classList.remove("has-value");
+      renderAll(); return;
+    }
+    var qa = e.target.closest("button[data-act]");
+    if(qa){ e.stopPropagation(); applyOverride(qa.dataset.id, qa.dataset.act); return; }
+    var card = e.target.closest(".card");
+    if(card) openSheet(card.dataset.id);
+  });
+  listEl.addEventListener("keydown", function(e){
+    if(e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
+    var card = e.target.closest(".card");
+    if(!card || e.target.closest("button")) return;
+    e.preventDefault();
+    openSheet(card.dataset.id);
+  });
+
+  /* ---------- sheet ---------- */
+  var lastFocus = null;
+  function openSheet(id){
+    var it = DATA.items.filter(function(x){ return x.id === id; })[0];
+    if(!it) return;
+    state.openId = id;
+    lastFocus = document.activeElement;
+
+    $("sh-cat").textContent = it.area || CAT_LABEL[it.category] || "분류";
+    var pill = $("sh-status");
+    pill.textContent = STATUS[it.status].pill;
+    pill.className = "status-pill " + it.status;
+    $("sh-title").textContent = it.title;
+
+    var idx = state.view.findIndex(function(x){ return x.id === id; });
+    $("sh-counter").textContent = (idx >= 0 ? (idx+1) + " / " + state.view.length : "");
+
+    var dueTxt;
+    if(it.status === "done"){
+      dueTxt = it.done_at ? fmtFull(it.done_at) + " 완료" : (it._override ? "오늘 완료로 표시" : "—");
+    }else if(it.status === "dismissed"){
+      dueTxt = it.due ? fmtFull(it.due) + " · 표시 안 함" : "표시 안 함";
+    }else if(!it.due){
+      dueTxt = "기한 없음";
+    }else{
+      var dn = dayDiff(it.due);
+      var tail = dn === 0 ? "오늘 마감" : dn === 1 ? "내일 마감" : (dn > 0 ? "D-" + dn : Math.abs(dn) + "일 지남");
+      dueTxt = fmtFull(it.due) + " · " + tail;
+    }
+    $("sh-due").textContent = dueTxt;
+    $("sh-area").textContent = it.area || GROUP_LABEL[groupOf(it)] || "—";
+    var upTxt = it._override && it._override.at ? "내 체크 " + fmtStamp(it._override.at)
+      : (it.updated_at ? fmtStamp(it.updated_at) : "—");
+    $("sh-upd").textContent = upTxt;
+    $("sh-memo").textContent = it.memo || it.summary || "메모 없음";
+
+    var nw = $("sh-next-wrap");
+    if(it.status === "dismissed"){
+      nw.innerHTML = '<div class="sh-done-next">필요 없음으로 표시한 항목입니다. 아래 되돌리기로 원래 상태로 돌릴 수 있습니다.</div>';
+    }else if(it.next){
+      nw.innerHTML = '<div class="sh-next"><p>' + esc(it.next) + '</p><button class="cp" type="button" id="copy-next">복사</button></div>';
+      var cp = $("copy-next");
+      cp.addEventListener("click", function(){
+        var txt = it.next;
+        var okText = function(){ cp.textContent = "복사됨"; setTimeout(function(){ cp.textContent = "복사"; }, 1400); };
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(txt).then(okText, function(){});
+        }else{
+          var ta = document.createElement("textarea");
+          ta.value = txt; document.body.appendChild(ta); ta.select();
+          try{ document.execCommand("copy"); okText(); }catch(e){}
+          document.body.removeChild(ta);
+        }
+      });
+    }else{
+      nw.innerHTML = '<div class="sh-done-next">완료된 항목입니다. 할 일이 남아 있지 않습니다.</div>';
+    }
+
+    renderSheetActs(it);
+
+    $("sh-prev").disabled = idx <= 0;
+    $("sh-next").disabled = idx < 0 || idx >= state.view.length - 1;
+    $("sh-prev").dataset.id = idx > 0 ? state.view[idx-1].id : "";
+    $("sh-next").dataset.id = (idx >= 0 && idx < state.view.length-1) ? state.view[idx+1].id : "";
+
+    sheet.classList.add("on"); scrim.classList.add("on");
+    sheet.setAttribute("aria-hidden","false");
+    document.body.style.overflow = "hidden";
+    $("sh-body").scrollTop = 0;
+    $("sh-close").focus();
+  }
+  function renderSheetActs(it){
+    var el = $("sh-acts"), h = "";
+    if(it.status === "action" || it.status === "progress"){
+      h = '<button class="qa ok" type="button" data-act="done" data-id="' + esc(it.id) + '">✅ 완료</button>'
+        + '<button class="qa no" type="button" data-act="dismiss" data-id="' + esc(it.id) + '">🚫 필요 없음</button>';
+    }else if(it._override){
+      h = '<button class="qa undo" type="button" data-act="undo" data-id="' + esc(it.id) + '">↩️ 되돌리기</button>';
+    }else{
+      h = '<span class="sh-act-note">서버에서 이미 완료된 항목입니다.</span>';
+    }
+    el.innerHTML = h;
+  }
+  function closeSheet(){
+    sheet.classList.remove("on"); scrim.classList.remove("on");
+    sheet.setAttribute("aria-hidden","true");
+    document.body.style.overflow = "";
+    state.openId = null;
+    if(lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  $("sh-close").addEventListener("click", closeSheet);
+  scrim.addEventListener("click", closeSheet);
+  $("sh-prev").addEventListener("click", function(){
+    if(this.dataset.id) openSheet(this.dataset.id);
+  });
+  $("sh-next").addEventListener("click", function(){
+    if(this.dataset.id) openSheet(this.dataset.id);
+  });
+
+  /* ---------- sheet drag (모바일: 아래로 밀어 닫기) ---------- */
+  (function(){
+    var head = sheet.querySelector(".sh-head");
+    var sy = 0, dy = 0, dragging = false;
+    function isMobile(){ return window.innerWidth < 640; }
+    head.addEventListener("touchstart", function(e){
+      if(!isMobile() || !sheet.classList.contains("on")) return;
+      dragging = true; sy = e.touches[0].clientY; dy = 0;
+      sheet.style.transition = "none";
+    }, {passive:true});
+    head.addEventListener("touchmove", function(e){
+      if(!dragging) return;
+      dy = Math.max(0, e.touches[0].clientY - sy);
+      sheet.style.transform = "translateY(" + dy + "px)";
+    }, {passive:true});
+    head.addEventListener("touchend", function(){
+      if(!dragging) return;
+      dragging = false;
+      sheet.style.transition = "";
+      if(dy > 110){
+        sheet.style.transform = "translateY(100%)";
+        setTimeout(function(){ sheet.style.transform = ""; closeSheet(); }, 200);
+      }else{
+        sheet.style.transform = "";
+      }
+      dy = 0;
+    });
+    head.addEventListener("touchcancel", function(){
+      if(!dragging) return;
+      dragging = false; sheet.style.transition = ""; sheet.style.transform = ""; dy = 0;
+    });
+  })();
+
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){
+      if(hpanel.classList.contains("on")){ closeHistory(); return; }
+      if($("sort-menu").classList.contains("on")){ closeSortMenu(); return; }
+      if(state.openId) closeSheet();
+      return;
+    }
+    var tag = (document.activeElement && document.activeElement.tagName) || "";
+    if(e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA"){
+      e.preventDefault(); qEl.focus();
+    }
+    if(!state.openId) return;
+    if(e.key === "ArrowLeft" && !$("sh-prev").disabled){ $("sh-prev").click(); }
+    if(e.key === "ArrowRight" && !$("sh-next").disabled){ $("sh-next").click(); }
+    if(e.key === "Tab"){
+      var f = sheet.querySelectorAll("button:not(:disabled), [href], input, textarea");
+      if(!f.length) return;
+      var first = f[0], last = f[f.length-1];
+      if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+    }
+  });
+
+  /* ---------- 업데이트 기록 ---------- */
+  var hpanel = $("hpanel"), hscrim = $("hscrim");
+  function histBadge(){
+    var hist = DATA.history || (DATA.meta && DATA.meta.history) || [];
+    var n = hist.length ? (hist[0].entries || []).length : 0;
+    var btn = $("hist-btn");
+    var old = btn.querySelector(".hn");
+    if(old) old.remove();
+    if(n){
+      var b = document.createElement("span");
+      b.className = "hn";
+      b.textContent = n > 99 ? "99+" : n;
+      btn.appendChild(b);
+    }
+  }
+  function renderHistory(){
+    var body = $("hp-body"), h = "";
+    var mine = loadMine().slice(0, 40);
+    if(mine.length){
+      h += '<div class="hp-day"><div class="hp-dh">내가 화면에서 바꾼 기록<span class="dc">' + mine.length + '건</span></div>';
+      h += mine.map(function(m){
+        return '<div class="hp-e mine"><div class="hp-top"><span class="hp-g">' + esc(GROUP_LABEL[m.group] || "기타") + '</span>'
+          + '<span class="hp-k ' + esc(m.to) + '">' + esc(ovLabel(m.to)) + '</span>'
+          + '<span class="hp-t">' + esc(fmtStamp(m.at)) + '</span></div>'
+          + '<div class="hp-tt">' + esc(m.title || m.id) + '</div>'
+          + (m.note ? '<div class="hp-d">' + esc(m.note) + '</div>' : '') + '</div>';
+      }).join("");
+      h += '<div class="hp-note">화면 체크는 이 브라우저에만 저장됩니다. 서버 데이터가 따라오면 위에 남기고 목록에서 정리합니다.</div></div>';
+    }
+    var days = DATA.history || (DATA.meta && DATA.meta.history) || [];
+    days.forEach(function(day){
+      var entries = day.entries || [];
+      h += '<div class="hp-day"><div class="hp-dh">' + esc(day.label || fmtFull(day.at)) + '<span class="dc">' + entries.length + '건</span></div>';
+      if(day.note) h += '<div class="hp-note">' + esc(day.note) + '</div>';
+      var byG = {};
+      entries.forEach(function(en){ (byG[en.group] = byG[en.group] || []).push(en); });
+      GROUPS.forEach(function(g){
+        var arr = byG[g.key] || [];
+        if(!arr.length) return;
+        h += '<div class="hp-grp"><div class="hp-gh">' + esc(g.full) + '</div>'
+          + arr.map(function(en){
+              return '<div class="hp-e"><div class="hp-top"><span class="hp-k ' + esc(en.kind) + '">'
+                + esc(KIND[en.kind] || en.kind) + '</span><span class="hp-t">' + esc(fmtStamp(day.at)) + '</span></div>'
+                + '<div class="hp-tt">' + esc(en.title) + '</div>'
+                + (en.detail ? '<div class="hp-d">' + esc(en.detail) + '</div>' : '') + '</div>';
+            }).join("") + '</div>';
+      });
+      h += '</div>';
+    });
+    if(!h) h = '<div class="empty"><b>아직 기록이 없습니다</b>대시보드를 갱신하면 여기에 날짜·업무 종류별로 쌓입니다.</div>';
+    body.innerHTML = h;
+    body.scrollTop = 0;
+  }
+  function openHistory(){
+    renderHistory();
+    hpanel.classList.add("on"); hscrim.classList.add("on");
+    hpanel.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    $("hp-close").focus();
+  }
+  function closeHistory(){
+    hpanel.classList.remove("on"); hscrim.classList.remove("on");
+    hpanel.setAttribute("aria-hidden", "true");
+    if(!state.openId) document.body.style.overflow = "";
+  }
+  $("hist-btn").addEventListener("click", openHistory);
+  $("hist-link").addEventListener("click", openHistory);
+  $("hp-close").addEventListener("click", closeHistory);
+  hscrim.addEventListener("click", closeHistory);
+
+  /* ---------- refresh ---------- */
+  $("refresh-btn").addEventListener("click", function(){ load(true); });
+  setInterval(function(){
+    if(document.visibilityState === "visible") load(false);
+  }, 300000);
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible" && DATA.meta && DATA.meta.updated_at){
+      $("upd-age").textContent = ageText(DATA.meta.updated_at);
+    }
+  });
+
+  /* ---------- boot ---------- */
+  applyData(readFallback(), true);   // instant paint from embedded data
+  load(false);                        // then live fetch
+})();
+</script>
+</body>
+</html>
