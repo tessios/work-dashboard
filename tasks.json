@@ -5906,8 +5906,8 @@
    "id": "dev-outlier-ai",
    "area": "수익화",
    "title": "Outlier AI 온보딩 — 가입·이력서·LinkedIn 연결·본인인증 완료 · 4단계 Verify skills 대기",
-   "summary": "12/25 가입과 전화 인증, 영문 이력서 PDF 업로드, LinkedIn 기본 프로필 연결, 스킬 정리, Persona 본인인증까지 마쳤다. 남은 것은 약 20분짜리 4단계 Verify skills(카메라·마이크)이고, 이후 한국 프로젝트 매칭을 기다린다.",
-   "memo": "가입·전화 인증 · 이력서 1쪽 PDF · LinkedIn 연결 · 스킬: Korean·English·Materials Science·Nuclear Engineering·Petrochemical Engineering·Python·Technical Writing · Persona 인증 21:51 완료 · Verify skills 대기 · 정산은 PayPal."
+   "summary": "12/25 가입과 전화 인증, 영문 이력서 PDF 업로드, LinkedIn 기본 프로필 연결, 스킬 정리, Persona 본인인증을 마쳤고 21:54 「신원확인 승인」 메일을 받았다. 다음은 로그인 후 대시보드의 온보딩 모듈·평가(약 20분 · 카메라·마이크)를 통과하는 단계이고, 이후 한국 프로젝트 매칭을 기다린다.",
+   "memo": "가입·전화 인증 · 이력서 1쪽 PDF · LinkedIn 연결 · 스킬: Korean·English·Materials Science·Nuclear Engineering·Petrochemical Engineering·Python·Technical Writing · Persona 본인인증 21:51 · 신원확인 승인 21:54 · 온보딩 모듈·평가 대기 · 정산은 PayPal."
   },
   {
    "created_at": "2026-12-26T07:25:00+09:00",
@@ -6092,7 +6092,7 @@
      "group": "content",
      "kind": "progress",
      "title": "Outlier AI 온보딩 — 가입·이력서·LinkedIn 연결·본인인증 완료 · 4단계 Verify skills 대기",
-     "detail": "영문 이력서 PDF 업로드 · LinkedIn 연결 · Persona 인증 21:51 · Verify skills 약 20분 남음 · 한국 프로젝트 매칭 대기"
+     "detail": "영문 이력서 PDF 업로드 · LinkedIn 연결 · Persona 본인인증 21:51 · 신원확인 승인 21:54 · 온보딩 모듈·평가 대기"
     },
     {
      "group": "content",
